@@ -421,6 +421,33 @@ link_paths = ["docs/usage.en.md"]
         self.assertIn("无文件变动", result.stdout)
         self.assertEqual((self.source / "README.md").read_text().count('href="#quick-start"'), 1)
 
+    def test_beautify_reuses_existing_hero_and_writes_no_asset(self):
+        self.node_project()
+        self.run_cli("--apply")
+        hero = self.source / HERO
+        original = hero.read_bytes()
+        out = self.workspace / "preview"
+        result = self.run_cli("--mode", "beautify", "--output", str(out))
+        self.assertIn("沿用现有首图", result.stdout)
+        self.assertFalse((out / HERO).exists())
+        self.assertEqual(original, hero.read_bytes())
+        self.assertIn('src="assets/stack-readme/hero.svg"', (out / "README.md").read_text())
+
+    def test_beautify_refreshes_version_badge_in_place(self):
+        self.node_project()
+        self.put("package.json", json.dumps({"name": "demo", "version": "1.0.0", "description": "演示。"}))
+        self.run_cli("--apply")
+        badge = self.source / "assets/stack-readme/zh-CN-version.svg"
+        self.assertIn("1.0.0", badge.read_text())
+        self.assertIn("版本 · 1.0.0", (self.source / "README.md").read_text())
+        self.put("package.json", json.dumps({"name": "demo", "version": "2.0.0", "description": "演示。"}))
+        result = self.run_cli("--mode", "beautify", "--apply")
+        self.assertIn("版本徽章从 1.0.0 更新为 2.0.0", result.stdout)
+        self.assertIn("2.0.0", badge.read_text())
+        self.assertIn("版本 · 2.0.0", (self.source / "README.md").read_text())
+        self.assertEqual(sorted(p.name for p in (self.source / "assets/stack-readme").glob("*version*")),
+                         ["zh-CN-version.svg"])
+
     def test_license_prefers_file_but_renders_manifest_declaration_without_inventing_file(self):
         self.put("package.json", '{"name":"demo","license":"Apache-2.0"}')
         self.put("LICENSE", "")

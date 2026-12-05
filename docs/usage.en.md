@@ -6,7 +6,7 @@ For everyday use, see [Install and use the skill](../README.en.md#quick-start). 
 python3 scripts/readme.py /path/to/repo.zip
 ```
 
-Open the preview directory printed in your terminal. A local repository folder works too. Existing README text is preserved by default; choose `--mode rewrite` for a fresh front page or `--mode art` for SVGs only. Add `--apply` to write to a local folder when you're ready.
+Open the preview directory printed in your terminal. A local repository folder works too. Existing README text is preserved by default, and an existing hero image is reused as-is: `beautify` only rewrites the text it must change (a version bump rewrites the badge file in place) and writes nothing when the page is already current. Add `--redraw` when the illustration no longer fits the project, or choose `--mode rewrite` for a fresh front page or `--mode art` for SVGs only. Add `--apply` to write to a local folder when you're ready.
 
 Set a short project description with `--summary`. The optional `.stack-readme.toml` file can also declare features, verified commands, docs links, and translations. Editions can use `zh-CN`, `en`, `ja`, `ko`, or `ru`; the generator only makes editions for which the project provides the required copy.
 

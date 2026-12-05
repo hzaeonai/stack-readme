@@ -66,6 +66,55 @@ def badge_row(items: list[str], *, center: bool = False) -> str:
     return tag + "\n  " + "\n  ".join(items) + "\n</p>"
 
 
+def hero_paths(text: str) -> tuple[str, str] | None:
+    """Return the light and dark source paths of the managed hero block."""
+    block = re.search(re.escape(START) + r"([\s\S]*?)" + re.escape(END), text)
+    if block is None:
+        return None
+    light = re.search(r'<img\b[^>]*\bsrc="([^"]+)"', block.group(1))
+    if light is None:
+        return None
+    dark = re.search(r'srcset="([^"]+)"', block.group(1))
+    return light.group(1), (dark.group(1) if dark else light.group(1))
+
+
+def first_screen_image(text: str) -> bool:
+    """Whether the opening screen already shows a picture of its own."""
+    head = text[:1600]
+    return bool(re.search(r"<picture\b|<img\b|!\[[^\]]*\]\(", head, re.I))
+
+
+def masthead_version(text: str) -> str | None:
+    """Version announced by the masthead badge, if the masthead has one."""
+    head = text.split(MASTHEAD, 1)[-1].split("</div>", 1)[0]
+    found = re.search(r"(?:版本|Version|버전|バージョン|Версия)\s*·\s*([0-9][0-9A-Za-z.+-]*)", head)
+    return found.group(1) if found else None
+
+
+def refresh_version_badge(text: str, facts: Facts, style: str, out: Bundle, copy: Copy) -> tuple[str, bool]:
+    """Rewrite the existing version badge in place, so no new asset name appears."""
+    tag = re.search(r'<img\b[^>]*\bsrc="([^"]*version[^"]*\.svg)"[^>]*>', text)
+    if tag is None or not facts.version:
+        return text, False
+    path = tag.group(1)
+    svg, width, height = badge(copy.version, "version", style, facts.version)
+    out.files[path] = svg
+    alt = f"{copy.version} · {facts.version}"
+    replacement = f'<img height="{height}" width="{width}" src="{path}" alt="{h(alt)}">'
+    return text.replace(tag.group(0), replacement, 1), True
+
+
+def replace_masthead(text: str, block: str) -> str:
+    """Swap the managed masthead block; everything below it stays byte-identical."""
+    start = text.find(MASTHEAD)
+    end = text.find("</div>", start)
+    if start < 0 or end < 0:
+        return text
+    nl = "\r\n" if text.count("\r\n") > text.count("\n") / 2 else "\n"
+    return text[:start] + block.replace("\n", nl) + text[end + len("</div>"):]
+
+
+
 def masthead(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
              has_quick_start: bool) -> str:
     copy = COPY[facts.language]
@@ -257,7 +306,7 @@ def check_inline_links(text: str, repo: Repo, new_assets: set[str]) -> list[str]
     return list(dict.fromkeys(warnings))
 
 
-def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> Bundle:
+def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, redraw: bool = False) -> Bundle:
     output = Bundle(notices=list(facts.hints))
     quick = [command for command in facts.commands if not command.supporting]
     if mode == "art":
@@ -277,9 +326,10 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
     readme = facts.readme or "README.md"
     output.readme_name = readme
     if mode == "beautify":
-        paths = (HERO, HERO_DARK)
-        add_cover(paths, facts)
         copy = COPY[facts.language]
+        existing = hero_paths(original)
+        keep_art = (existing is not None and not redraw
+                    and all(repo.read(name) is not None for name in existing))
         existing_quick = re.search(r"(?im)^## (Quick Start|快速开始|クイックスタート|빠른 시작|Быстрый старт)\s*$", original)
         actions = []
         if not original.startswith(MASTHEAD + "\n"):
@@ -290,12 +340,36 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
                 actions.append(license_badge(output, facts, style, quote(facts.license_file, safe="/")))
             elif facts.license_manifest:
                 actions.append(license_badge(output, facts, style, facts.license_manifest))
-        block = picture(facts, paths=paths)
-        if actions:
-            block = badge_row(actions, center=True) + "\n\n" + block
-        document, embedded = decorate(original, block)
-        if not embedded:
-            output.notices.append("保留现有首屏图片。替换候选 SVG 已导出，原 README 未改动。")
+        if keep_art:
+            # Artwork already says what the project does: keep both files, only
+            # refresh the sample markup around them.
+            document, embedded = decorate(original, picture(facts, paths=existing))
+            if embedded:
+                output.notices.append("沿用现有首图，只更新文字；需要重绘时加 --redraw。")
+        elif existing is not None or redraw or not first_screen_image(original):
+            paths = (HERO, HERO_DARK)
+            add_cover(paths, facts)
+            block = picture(facts, paths=paths)
+            if actions:
+                block = badge_row(actions, center=True) + "\n\n" + block
+            document, embedded = decorate(original, block)
+            if not embedded:
+                output.notices.append("保留现有首屏图片，替换候选 SVG 已导出，原 README 未改动。")
+            elif existing is not None or redraw:
+                output.notices.append("已按 --redraw 重绘首图并替换图片引用。")
+        else:
+            document, embedded = original, False
+            output.notices.append("首屏已有图片但没有 stack-readme 标记，已原样保留，也未生成新 SVG。")
+        stated = masthead_version(document) if document.startswith(MASTHEAD) else None
+        if facts.version and stated is not None and stated != facts.version:
+            refreshed, changed = refresh_version_badge(document, facts, style, output, copy)
+            if changed:
+                document = refreshed
+                output.notices.append(f"版本徽章从 {stated} 更新为 {facts.version}，未新增资源文件。")
+            else:
+                has_quick = bool(facts.agent_install or facts.quick_start or existing_quick)
+                document = replace_masthead(document, masthead(facts, style, output, {}, has_quick))
+                output.notices.append(f"版本从 {stated} 更新为 {facts.version}，已刷新首屏徽章。")
         output.files[readme] = document
         output.editions.add(readme)
     else:

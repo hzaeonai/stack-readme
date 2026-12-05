@@ -20,6 +20,8 @@ def args_parser() -> argparse.ArgumentParser:
     p.add_argument("--mode", choices=("auto", "new", "beautify", "rewrite", "art"), default="auto",
                    help="默认有 README 则美化，无 README 则新建")
     p.add_argument("--style", choices=("auto", *STYLES), default="auto", help="SVG 风格")
+    p.add_argument("--redraw", action="store_true",
+                   help="已有首图时也重绘 SVG；默认只更新文字，不动现有插图")
     p.add_argument("--name", default="", help="显式指定项目展示名称")
     p.add_argument("--summary", default="", help="说明项目给谁、解决什么问题")
     p.add_argument("--metadata", type=Path, help="用指定的本地 TOML 声明替代仓库内 .stack-readme.toml")
@@ -114,7 +116,7 @@ def run(opt: argparse.Namespace) -> int:
         facts = collect(repo, old, readme, opt.name, opt.summary,
                         purpose_only=mode == "beautify", requested_languages=opt.languages, metadata=metadata)
         style = look(facts.kind, opt.style)
-        bundle = compose(repo, facts, style, mode, old)
+        bundle = compose(repo, facts, style, mode, old, redraw=opt.redraw)
         if opt.apply:
             embed = not (mode == "beautify" and bundle.files[readme] == old
                          and "stack-readme:hero:start" not in old)

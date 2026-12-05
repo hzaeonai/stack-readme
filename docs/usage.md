@@ -22,9 +22,13 @@ python3 scripts/readme.py /path/to/repo --mode rewrite --apply
 | --- | --- |
 | `auto` | 有非空 Markdown README 时美化；没有正文时新建。 |
 | `new` | 生成 GitHub 首页、快捷按钮和 SVG；有实际许可证时增加链接。 |
-| `beautify` | 保留原有正文，插入或刷新首图及可确认的快捷入口。已有首屏图片时只导出备选图。 |
+| `beautify` | 保留原有正文，插入或刷新首图及可确认的快捷入口。已有首图（有管理标记且文件存在）时沿用，不重绘、不新增 SVG；版本变化只原地改写徽章文件。 |
 | `rewrite` | 明确用新正文替换旧正文。原有内容不自动迁入，建议先比较预览。 |
 | `art` | 只导出 SVG；存在可确认的步骤时附流程图。 |
+
+### 增量更新
+
+README 已存在且只是内容或版本变了，用默认的 `beautify`：它复用现有首图路径与 SVG 文件，只重写改动的文字块，`--apply` 时也只写有变化的文件。首图构图不再成立（例如项目换了形态），或你就是要换一版插图时，加 `--redraw` 才会重新生成 `hero.svg` / `hero-dark.svg` 并替换图片引用。
 
 `auto` 风格让 CLI 使用 **terminal**，应用和库使用 **blueprint**，技能和资料项目使用 **studio**。也可以用 `--style` 明确选择。
 
