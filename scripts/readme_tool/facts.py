@@ -1,0 +1,402 @@
+from __future__ import annotations
+
+import json
+import re
+import tomllib
+from dataclasses import dataclass, field, replace
+from pathlib import PurePosixPath
+
+from .source import InputError, Repo
+from .locales import COPY, language
+
+
+METADATA = ".stack-readme.toml"
+READMES = ("README.md", "readme.md", "Readme.md", "README.markdown", "readme.markdown")
+KINDS = {"cli", "app", "library", "skill", "docs", "project"}
+LOCKS = {
+    "npm": ("package-lock.json", "npm-shrinkwrap.json"),
+    "pnpm": ("pnpm-lock.yaml",),
+    "yarn": ("yarn.lock",),
+    "bun": ("bun.lock", "bun.lockb"),
+}
+
+
+def plain(value: object, limit: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.split())[:limit].strip()
+
+
+@dataclass(frozen=True)
+class Fact:
+    value: str
+    ref: str
+
+
+@dataclass(frozen=True)
+class Command:
+    label: str
+    argv: tuple[str, ...]
+    ref: str
+    cwd: str = "."
+    supporting: bool = False
+    role: str = ""
+
+
+@dataclass
+class Facts:
+    name: Fact
+    kind: str = "project"
+    summary: Fact | None = None
+    runtime: Fact | None = None
+    result: Fact | None = None
+    license_file: str | None = None
+    license_id: str | None = None
+    version: str | None = None
+    readme: str | None = None
+    commands: list[Command] = field(default_factory=list)
+    features: list[Fact] = field(default_factory=list)
+    links: list[tuple[str, str]] = field(default_factory=list)
+    hints: list[str] = field(default_factory=list)
+    language: str = "zh-CN"
+    translations: dict = field(default_factory=dict)
+    languages: tuple[str, ...] = ("zh-CN",)
+    flow: bool = False
+    visual: str = ""
+
+
+def obj(value: object) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def manifest(repo: Repo, name: str) -> dict:
+    text = repo.read(name)
+    if text is None:
+        return {}
+    try:
+        data = json.loads(text) if name.endswith(".json") else tomllib.loads(text)
+    except (ValueError, RecursionError) as e:
+        raise InputError(f"{name} 的语法无效，请先修正。") from e
+    if not isinstance(data, dict):
+        raise InputError(f"{name} 应包含对象。")
+    return data
+
+
+def heading(text: str) -> str:
+    # Existing headings are a project name candidate, not evidence for any feature.
+    top = text.lstrip("\ufeff")
+    if top.startswith(("---\n", "---\r\n")):
+        end = re.search(r"(?m)^---\r?$", top[4:]) if top.startswith("---\n") else re.search(
+            r"(?m)^---\r?$", top[5:]
+        )
+        if end is None:
+            return ""
+        first = top.find("\n") + 1
+        top = top[first + end.end():]
+    for line in top.splitlines()[:20]:
+        if line.lstrip().startswith(("```", "~~~")):
+            return ""
+        if line.startswith("# "):
+            name = line[2:].strip(" #")
+            if name and not any(c in name for c in "<>[]`"):
+                return plain(name, 90)
+    return ""
+
+
+def obvious_node_entry(script: str) -> str | None:
+    # Only recognize the simple forms we can check without interpreting shell.
+    match = re.fullmatch(r"(?:node|tsx|ts-node) +(['\"]?)([\w./@-]+\.(?:mjs|cjs|js|ts|mts|cts))\1"
+                         r"(?: +[\w./@=-]+)*", script.strip())
+    return match[2].removeprefix("./") if match else None
+
+
+def node_commands(repo: Repo, package: dict, facts: Facts) -> list[Command]:
+    locks = {key: next((p for p in paths if repo.readable_file(p)), "")
+             for key, paths in LOCKS.items()}
+    detected = [key for key, path in locks.items() if path]
+    raw = plain(package.get("packageManager"), 60)
+    match = re.fullmatch(r"(npm|pnpm|yarn|bun)@[^\s@]+", raw)
+    selected = match[1] if match else (detected[0] if not raw and len(detected) == 1 else "")
+    scripts = obj(package.get("scripts"))
+    if (
+        len(detected) > 1 or (raw and not match)
+        or (selected and detected and selected not in detected)
+    ):
+        facts.hints.append("包管理器或锁文件有冲突，未生成 Node.js 命令。")
+        return []
+    if not selected:
+        if scripts:
+            facts.hints.append("包管理器未声明且没有唯一锁文件，未生成 Node.js 命令。")
+        return []
+    def has_script(name: str) -> bool:
+        script = scripts.get(name)
+        if not isinstance(script, str) or not script.strip():
+            return False
+        entry = obvious_node_entry(script)
+        if entry is None:
+            return True
+        try:
+            exists = repo.readable_file(entry)
+        except InputError:
+            exists = False
+        if not exists:
+            facts.hints.append(f"检测到 {name} 脚本，但它直接引用的入口文件不存在或不在仓库内。")
+        return exists
+
+    start = next((name for name in ("dev", "start") if has_script(name)), None)
+    commands = []
+    if start and locks[selected]:
+        installs = {"npm": ("npm", "ci"), "pnpm": ("pnpm", "install", "--frozen-lockfile")}
+        if selected in installs:
+            commands.append(Command("安装项目依赖", installs[selected], locks[selected], role="install"))
+    if start:
+        commands.append(Command("运行项目", (selected, "run", start), f"package.json#scripts.{start}", role="run"))
+    test = scripts.get("test")
+    if isinstance(test, str) and "no test specified" not in test.lower() and has_script("test"):
+        commands.append(Command("运行项目声明的测试", (selected, "run", "test"),
+                                "package.json#scripts.test", supporting=True, role="test"))
+    return commands
+
+
+def declared_commands(repo: Repo, values: object) -> list[Command]:
+    if not isinstance(values, list):
+        raise InputError(f"{METADATA} 中 commands 应为数组。")
+    commands = []
+    for i, value in enumerate(values[:10]):
+        item = obj(value)
+        raw_label = item.get("label")
+        label = plain(raw_label, 64)
+        argv = item.get("argv")
+        cwd = item.get("cwd", ".")
+        supporting = item.get("supporting", False)
+        if (
+            not label or not isinstance(argv, list) or not argv
+            or len(argv) > 24 or not isinstance(cwd, str) or not isinstance(supporting, bool)
+            or not all(isinstance(a, str) and len(a) <= 240 and
+                       not any(ord(c) < 32 or ord(c) == 127 for c in a) for a in argv)
+            or re.search(r"\s", argv[0]) or not argv[0]
+        ):
+            raise InputError(f"{METADATA} 中第 {i+1} 条命令格式无效。")
+        if cwd != "." and not repo.exists(cwd):
+            raise InputError(f"{METADATA} 中第 {i+1} 条命令的目录找不到。")
+        if cwd != ".":
+            is_folder = cwd in repo.dirs if repo.archive is not None else repo.local_path(cwd).is_dir()
+            if not is_folder:
+                raise InputError(f"{METADATA} 中第 {i+1} 条命令的工作目录不是文件夹。")
+        local = argv[0] if argv[0].startswith("./") else None
+        if argv[0] in {"python", "python3", "node", "bash", "sh"} and len(argv) > 1:
+            if argv[1].endswith((".py", ".mjs", ".cjs", ".js", ".sh")) and not argv[1].startswith("-"):
+                local = argv[1]
+        if local:
+            path = (PurePosixPath(cwd) / local).as_posix()
+            if not repo.readable_file(path):
+                raise InputError(f"{METADATA} 中第 {i+1} 条命令引用的入口文件不存在。")
+        if len(argv) > 2 and argv[0] in LOCKS and argv[1] == "run":
+            package = manifest(repo, (PurePosixPath(cwd) / "package.json").as_posix())
+            target = obj(package.get("scripts")).get(argv[2])
+            if not isinstance(target, str) or not target.strip():
+                raise InputError(f"{METADATA} 中第 {i+1} 条命令引用的项目脚本不存在。")
+        commands.append(Command(label, tuple(argv), f"{METADATA}#commands[{i}]", cwd, supporting))
+    if len(values) > 10:
+        raise InputError(f"{METADATA} 最多接受 10 条命令。")
+    return commands
+
+
+def collect(repo: Repo, original: str, readme: str | None, name: str = "", summary: str = "",
+            purpose_only: bool = False, requested_languages: str = "") -> Facts:
+    custom = manifest(repo, METADATA)
+    config = obj(custom.get("readme"))
+    # Decoration may still use a title/description from manifests, but does not
+    # let broken optional project metadata prevent a presentation-only edit.
+    node, py = {}, {}
+    notes = []
+    for filename in ("package.json", "pyproject.toml"):
+        try:
+            data = manifest(repo, filename)
+        except InputError as error:
+            if not purpose_only:
+                notes.append(str(error))
+            data = {}
+        if filename == "package.json":
+            node = data
+        else:
+            py = data
+    project = obj(py.get("project"))
+    heading_name = heading(original)
+    named = next(
+        Fact(value, ref) for value, ref in [
+            (plain(name, 90), "用户输入"),
+            (plain(config.get("name"), 90), f"{METADATA}#readme.name"),
+            (heading_name, readme or "README"),
+            (plain(node.get("name"), 90), "package.json#name"),
+            (plain(project.get("name"), 90), "pyproject.toml#project.name"),
+            (plain(repo.path.stem if repo.archive is not None else repo.path.name, 90) or "Project",
+             "输入名称"),
+        ] if value
+    )
+    summary_fact = next(
+        (Fact(value, ref) for value, ref in [
+            (plain(summary, 240), "用户输入"),
+            (plain(config.get("summary"), 240), f"{METADATA}#readme.summary"),
+            (plain(node.get("description"), 240), "package.json#description"),
+            (plain(project.get("description"), 240), "pyproject.toml#project.description"),
+        ] if value),
+        None,
+    )
+    kind = plain(config.get("kind"), 24)
+    if kind and kind not in KINDS:
+        raise InputError(f"{METADATA} 的 kind 仅支持 {', '.join(sorted(KINDS))}。")
+    if not kind:
+        if repo.readable_file("SKILL.md"):
+            kind = "skill"
+        elif obj(project.get("scripts")) or node.get("bin"):
+            kind = "cli"
+        elif any(k in obj(node.get("scripts")) for k in ("dev", "start")):
+            kind = "app"
+        elif project or node.get("exports") or node.get("main"):
+            kind = "library"
+        elif repo.exists("docs"):
+            kind = "docs"
+        else:
+            kind = "project"
+    facts = Facts(named, kind, summary_fact, readme=readme, hints=notes)
+    base = language(config.get("language", "zh-CN"))
+    declared = config.get("languages", [])
+    if not isinstance(declared, list):
+        raise InputError("readme.languages 应为语言数组。")
+    selection = requested_languages.split(",") if requested_languages else [base, *declared]
+    facts.languages = tuple(dict.fromkeys(language(code) for code in selection))
+    facts.language = base
+    facts.translations = obj(custom.get("locales"))
+    if not isinstance(config.get("flow", False), bool):
+        raise InputError("readme.flow 应为 true 或 false。")
+    facts.flow = config.get("flow", False)
+    visual = config.get("visual", "")
+    if visual not in ("", "readme"):
+        raise InputError("readme.visual 应留空或设置为 readme。")
+    facts.visual = visual
+    facts.license_file = repo.root_file(("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "UNLICENSE"))
+    if facts.license_file:
+        try:
+            license_text = repo.read(facts.license_file, 131072)
+            if not license_text or not license_text.lstrip("\ufeff").strip():
+                facts.license_file = None
+        except InputError:
+            pass
+    facts.license_id = license_identifier(repo, facts.license_file, node, project, facts.hints)
+    versions = {plain(obj.get("version"), 32) for obj in (node, project)} - {""}
+    if len(versions) == 1:
+        value = versions.pop()
+        if re.fullmatch(r"(?:v)?\d[\w.+-]*", value, re.ASCII):
+            facts.version = value.removeprefix("v")
+    if purpose_only:
+        return facts
+    result = plain(config.get("result"), 240)
+    facts.result = Fact(result, f"{METADATA}#readme.result") if result else None
+    features = config.get("features", [])
+    if not isinstance(features, list) or len(features) > 6 or any(not plain(v, 160) for v in features):
+        raise InputError(f"{METADATA} 的 readme.features 应为不超过 6 条能力说明的数组。")
+    facts.features = [Fact(plain(value, 160), f"{METADATA}#readme.features[{i}]")
+                      for i, value in enumerate(features)]
+    links = custom.get("links", [])
+    if not isinstance(links, list) or len(links) > 12:
+        raise InputError(f"{METADATA} 的 links 应为不超过 12 项的数组。")
+    for item in links:
+        label, path = plain(obj(item).get("label"), 48), obj(item).get("path")
+        if not label or not isinstance(path, str) or not repo.exists(path):
+            raise InputError(f"{METADATA} 包含无效的本地文档链接。")
+        facts.links.append((label, path))
+    if node and py and "commands" not in custom:
+        facts.hints.append("检测到多个项目清单，未选择单一启动路径；可声明实际入口。")
+    elif node and "commands" not in custom:
+        version = plain(obj(node.get("engines")).get("node"), 80)
+        facts.runtime = Fact(f"Node.js {version}", "package.json#engines.node") if version else None
+        facts.commands = node_commands(repo, node, facts)
+    elif py:
+        version = plain(project.get("requires-python"), 80)
+        facts.runtime = Fact(f"Python {version}", "pyproject.toml#project.requires-python") if version else None
+        build = obj(py.get("build-system"))
+        if "commands" not in custom and project.get("name") and build.get("build-backend"):
+            facts.commands = [Command("在当前 Python 环境安装项目", ("python", "-m", "pip", "install", "."),
+                                      "pyproject.toml#build-system.build-backend", role="install")]
+    if "commands" in custom:
+        facts.commands = declared_commands(repo, custom["commands"])
+    if not facts.summary:
+        facts.hints.append("未确认项目用途；正文没有补写功能。可用 --summary 补一句项目简介。")
+    if not any(not c.supporting for c in facts.commands):
+        facts.hints.append("未确认快速开始命令；不会生成猜测的安装、启动或配置说明。")
+    elif facts.commands[0].ref == "pyproject.toml#build-system.build-backend":
+        facts.hints.append("只确认了 Python 安装入口；如需首次使用示例，可声明实际命令。")
+    return facts
+
+
+def license_identifier(repo: Repo, path: str | None, node: dict, project: dict, hints: list[str]) -> str | None:
+    if not path:
+        return None
+    candidates = {v for v in (
+        plain(node.get("license"), 64), plain(project.get("license"), 64),
+    ) if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]{1,48}", v) and v.upper() not in {"UNLICENSED", "NONE"}}
+    try:
+        text = (repo.read(path, 131072) or "").lstrip("\ufeff").strip()
+    except InputError:
+        return None
+    if not text:
+        return None
+    spdx = re.search(r"(?m)^SPDX-License-Identifier:[ \t]*([A-Za-z0-9.+-]+)[ \t]*$", text)
+    identified = spdx[1] if spdx else None
+    if not identified:
+        top = " ".join(text.split())[:300].lower()
+        if top.startswith("mit license") and "permission is hereby granted, free of charge" in text.lower():
+            identified = "MIT"
+        elif top.startswith("apache license version 2.0"):
+            identified = "Apache-2.0"
+        elif top.startswith("mozilla public license version 2.0"):
+            identified = "MPL-2.0"
+    if identified:
+        candidates.add(identified)
+    if len(candidates) > 1:
+        hints.append("许可证声明和文件标识不一致，只链接原许可证，不展示协议缩写。")
+        return None
+    return identified
+
+
+def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
+    """Localize the presentation; keep command arguments and link destinations shared."""
+    copy = COPY[code]
+    if code == facts.language:
+        commands = [replace(c, label=getattr(copy, c.role)) if c.role else c for c in facts.commands]
+        return replace(facts, commands=commands)
+    translated = obj(facts.translations.get(code))
+    updates = {}
+    for field_name in ("summary", "result"):
+        original = getattr(facts, field_name)
+        value = plain(translated.get(field_name), 240)
+        if original and not value:
+            return None
+        if original:
+            updates[field_name] = Fact(value, f"{METADATA}#locales.{code}.{field_name}")
+    manual = [c for c in facts.commands if not c.role]
+    arrays = {}
+    for field_name, originals, limit in (
+        ("features", facts.features, 160), ("command_labels", manual, 64), ("link_labels", facts.links, 48)
+    ):
+        values = translated.get(field_name, [])
+        if not isinstance(values, list) or len(values) != len(originals):
+            return None
+        values = [plain(value, limit) for value in values]
+        if not all(values):
+            return None
+        arrays[field_name] = values
+    if (name := plain(translated.get("name"), 90)):
+        updates["name"] = Fact(name, f"{METADATA}#locales.{code}.name")
+    paths = translated.get("link_paths", [path for _, path in facts.links])
+    if (not isinstance(paths, list) or len(paths) != len(facts.links)
+        or any(not isinstance(path, str) or not repo.exists(path) for path in paths)):
+        return None
+    labels = iter(arrays["command_labels"])
+    return replace(
+        facts, language=code, **updates,
+        commands=[replace(c, label=getattr(copy, c.role) if c.role else next(labels)) for c in facts.commands],
+        features=[Fact(value, f"{METADATA}#locales.{code}.features") for value in arrays["features"]],
+        links=list(zip(arrays["link_labels"], paths)),
+    )

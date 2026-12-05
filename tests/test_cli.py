@@ -1,0 +1,312 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "scripts" / "readme.py"
+HERO = Path("assets/stack-readme/hero.svg")
+FLOW = Path("assets/stack-readme/quick-start.svg")
+
+
+class ReadmeWorkflow(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.workspace = Path(directory.name)
+        self.source = self.workspace / "repo"
+        self.source.mkdir()
+
+    def run_cli(self, *args, source=None, succeeds=True):
+        call = subprocess.run(
+            [sys.executable, str(CLI), str(source or self.source), *args],
+            text=True, capture_output=True, check=False, cwd=self.workspace,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, timeout=8,
+        )
+        self.assertEqual(call.returncode, 0 if succeeds else 2, call.stdout + call.stderr)
+        return call
+
+    def put(self, name, value=""):
+        path = self.source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+
+    def node_project(self):
+        self.put("package.json", json.dumps({
+            "name": "sample & search",
+            "description": "在本地筛选文档。",
+            "engines": {"node": ">=20"},
+            "packageManager": "pnpm@9.0.0",
+            "scripts": {"dev": "node never-run.js", "test": "echo 'no test specified' && exit 1"},
+        }))
+        self.put("pnpm-lock.yaml")
+        self.put("never-run.js", "throw new Error('README generation must not execute project code');")
+
+    def test_node_generates_only_supported_commands_and_original_art(self):
+        self.node_project()
+        self.put(".stack-readme.toml", "[readme]\nflow = true\n")
+        out = self.workspace / "preview"
+        result = self.run_cli("--output", str(out))
+        readme = (out / "README.md").read_text()
+        self.assertIn("pnpm install --frozen-lockfile", readme)
+        self.assertIn("pnpm run dev", readme)
+        self.assertIn("Node.js · &gt;=20", readme)
+        self.assertNotIn("pnpm run test", readme)
+        self.assertNotIn("package.json#scripts", readme)
+        self.assertNotIn("localhost", readme)
+        self.assertFalse((self.source / "README.md").exists())
+        self.assertIn("未运行目标项目", result.stdout)
+        svg = ET.parse(out / HERO).getroot()
+        self.assertEqual(svg.get("viewBox"), "0 0 960 234")
+        self.assertIn("<h1>sample &amp; search</h1>", readme)
+        self.assertTrue((out / HERO.with_name("hero-dark.svg")).exists())
+        self.assertEqual(ET.parse(out / FLOW).getroot().find("{*}desc").text, "安装依赖 → 运行项目")
+
+    def test_conflicting_package_managers_do_not_invent_quick_start(self):
+        self.node_project()
+        self.put("package-lock.json")
+        out = self.workspace / "preview"
+        result = self.run_cli("--output", str(out))
+        readme = (out / "README.md").read_text()
+        self.assertIn("锁文件有冲突", result.stdout)
+        self.assertNotIn("快速开始", readme)
+        self.assertNotIn("pnpm run", readme)
+        self.assertFalse((out / FLOW).exists())
+
+    def test_declared_node_script_with_deleted_entry_is_not_published(self):
+        self.node_project()
+        (self.source / "never-run.js").unlink()
+        out = self.workspace / "preview"
+        result = self.run_cli("--output", str(out))
+        self.assertIn("直接引用的入口文件不存在", result.stdout)
+        self.assertNotIn("pnpm run dev", (out / "README.md").read_text())
+
+    def test_python_install_does_not_invent_application_invocation(self):
+        self.put("pyproject.toml", """
+[project]
+name = "small-lib"
+description = "读取索引。"
+requires-python = ">=3.11"
+[project.scripts]
+scan = "small_lib:main"
+[build-system]
+build-backend = "setuptools.build_meta"
+""")
+        out = self.workspace / "preview"
+        result = self.run_cli("--output", str(out))
+        readme = (out / "README.md").read_text()
+        self.assertIn("python -m pip install .", readme)
+        self.assertNotIn("\nscan", readme)
+        self.assertIn("只确认了 Python 安装入口", result.stdout)
+        self.assertFalse((out / FLOW).exists())
+
+    def test_custom_commands_use_validated_working_directory_and_entrypoint(self):
+        self.put("tools/hello.py", "raise RuntimeError('never execute on upload')\n")
+        self.put("docs/main.md", "# Docs")
+        self.put(".stack-readme.toml", """
+[readme]
+name = "Offline"
+summary = "生成本地报告。"
+result = "命令执行后显示结果。"
+[[commands]]
+label = "查看帮助"
+argv = ["python3", "hello.py", "--help"]
+cwd = "tools"
+[[links]]
+label = "文档"
+path = "docs/main.md"
+""")
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        readme = (out / "README.md").read_text()
+        self.assertIn("cd tools && python3 hello.py --help", readme)
+        self.assertIn("命令执行后显示结果。", readme)
+        self.assertIn('href="docs/main.md"', readme)
+        self.assertNotIn(".stack-readme.toml", readme)
+        (self.source / "tools/hello.py").unlink()
+        call = self.run_cli("--output", str(self.workspace / "broken"), succeeds=False)
+        self.assertIn("入口文件不存在", call.stderr)
+
+    def test_wrapped_zip_reads_metadata_without_extracting_or_editing(self):
+        archive = self.workspace / "upload.zip"
+        with zipfile.ZipFile(archive, "w") as file:
+            file.writestr("some-branch/package.json", '{"name":"packaged","description":"只读样例","scripts":{"start":"node app"}}')
+            file.writestr("some-branch/package-lock.json", "{}")
+            file.writestr("some-branch/.env", "TEST_MARKER=keep-private")
+        original = archive.read_bytes()
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out), source=archive)
+        readme = (out / "README.md").read_text()
+        self.assertIn("npm run start", readme)
+        self.assertNotIn("keep-private", readme)
+        self.assertFalse((self.workspace / "some-branch").exists())
+        self.run_cli("--apply", source=archive, succeeds=False)
+        self.assertEqual(original, archive.read_bytes())
+
+    def test_invalid_zip_paths_do_not_create_output(self):
+        archive = self.workspace / "dirty.zip"
+        with zipfile.ZipFile(archive, "w") as file:
+            file.writestr("../package.json", "{}")
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out), source=archive, succeeds=False)
+        self.assertFalse(out.exists())
+
+    def test_beautify_preserves_manual_bytes_and_is_idempotent(self):
+        path = self.source / "README.md"
+        original = b"---\r\nkey: value\r\n---\r\n# Manual\r\n\r\nKeep these spaces.  \r\n\r\n## Details\r\n"
+        path.write_bytes(original)
+        self.run_cli("--apply")
+        applied = path.read_bytes()
+        self.assertTrue(applied.startswith(b"---\r\nkey: value\r\n---\r\n"))
+        stripped = re.sub(
+            rb"<!-- stack-readme:hero:start -->\r\n.*?<!-- stack-readme:hero:end -->\r\n\r\n",
+            b"", applied, flags=re.S,
+        )
+        self.assertEqual(stripped, original)
+        self.assertEqual(applied.count(b"<!-- stack-readme:hero:start -->"), 1)
+        result = self.run_cli("--apply")
+        self.assertIn("无文件变动", result.stdout)
+        self.assertEqual(applied, path.read_bytes())
+
+    def test_empty_readme_uses_new_mode_and_keeps_existing_filename(self):
+        self.node_project()
+        self.put("Readme.md", "\n")
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        self.assertIn("pnpm run dev", (out / "Readme.md").read_text())
+        self.assertEqual({p.name for p in out.glob("*")}, {"Readme.md", "assets"})
+
+    def test_existing_hero_and_unmanaged_assets_are_not_overwritten(self):
+        original = "# Manual\n\n![Existing](photo.png)\n"
+        self.put("README.md", original)
+        self.put("photo.png")
+        self.run_cli("--apply")
+        self.assertEqual(original, (self.source / "README.md").read_text())
+        self.assertFalse((self.source / HERO).exists())
+        self.put(HERO, "This asset is owned by the maintainer.")
+        self.run_cli("--mode", "rewrite", "--apply", succeeds=False)
+        self.assertEqual(original, (self.source / "README.md").read_text())
+        self.assertIn("maintainer", (self.source / HERO).read_text())
+
+    def test_art_does_not_edit_readme_and_reports_existing_bad_link(self):
+        original = "# Manual\n\n[Broken](missing.md)\n\n```sh\n[Literal](do-not-audit.md)\n```\n"
+        self.put("README.md", original)
+        existing = self.source / "README.md"
+        out = self.workspace / "art"
+        self.run_cli("--mode", "art", "--output", str(out))
+        self.assertTrue((out / HERO).exists())
+        self.assertFalse((out / "README.md").exists())
+        self.assertEqual(existing.read_text(), original)
+        call = self.run_cli("--output", str(self.workspace / "preview"))
+        self.assertEqual(call.stdout.count("仓库内链接不存在"), 1)
+
+    def test_no_summary_preserves_missing_fact_and_style_never_changes_commands(self):
+        self.node_project()
+        spec = json.loads((self.source / "package.json").read_text())
+        spec.pop("description")
+        self.put("package.json", json.dumps(spec))
+        a, b = self.workspace / "a", self.workspace / "b"
+        call = self.run_cli("--output", str(a), "--style", "studio")
+        self.run_cli("--output", str(b), "--style", "terminal")
+        self.assertIn("未确认项目用途", call.stdout)
+        self.assertEqual((a / "README.md").read_bytes(), (b / "README.md").read_bytes())
+        self.assertNotEqual((a / HERO).read_bytes(), (b / HERO).read_bytes())
+
+    def test_languages_share_real_actions_and_skip_untranslated_edition(self):
+        self.node_project()
+        spec = json.loads((self.source / "package.json").read_text())
+        self.put("package.json", json.dumps({**spec, "version": "1.2.3"}))
+        self.put("LICENSE", "SPDX-License-Identifier: MIT\n")
+        self.put("docs/usage.md", "中文指南\n")
+        self.put("docs/usage.en.md", "English guide\n")
+        self.put(".stack-readme.toml", """
+[readme]
+summary = "筛选文件。"
+features = ["在本地搜索"]
+languages = ["en", "ru"]
+[[links]]
+label = "使用指南"
+path = "docs/usage.md"
+[locales.en]
+summary = "Filter local files."
+features = ["Search locally"]
+link_labels = ["Usage guide"]
+link_paths = ["docs/usage.en.md"]
+""")
+        out = self.workspace / "preview"
+        result = self.run_cli("--output", str(out))
+        zh = (out / "README.md").read_text()
+        en = (out / "README.en.md").read_text()
+        for document in (zh, en):
+            self.assertIn('href="#quick-start"', document)
+            self.assertIn('name="quick-start"', document)
+            self.assertIn('href="LICENSE"', document)
+            self.assertIn("](LICENSE)", document)
+            self.assertLess(document.index("-license.svg"), document.index("-runtime.svg"))
+            self.assertLess(document.index("-version.svg"), document.index("hreflang="))
+        self.assertIn('href="docs/usage.md"', zh)
+        self.assertIn('href="docs/usage.en.md"', en)
+        self.assertIn('href="README.en.md"', zh)
+        self.assertIn('href="README.md"', en)
+        self.assertIn("Filter local files.", en)
+        self.assertNotIn("README.ru.md", zh)
+        self.assertFalse((out / "README.ru.md").exists())
+        self.assertIn("Русский 缺少完整译文", result.stdout)
+        self.assertEqual(re.findall(r"```sh\n(.*?)\n```", zh), re.findall(r"```sh\n(.*?)\n```", en))
+        license_svg = ET.parse(out / "assets/stack-readme/en-license.svg").getroot()
+        self.assertEqual([n.text for n in license_svg.findall(".//{*}text")], ["LICENSE", "MIT"])
+        self.assertIn('<img height="28"', en)
+        self.assertIn('<img height="20"', en)
+
+    def test_beautify_does_not_repeat_generated_actions(self):
+        self.node_project()
+        self.put("LICENSE", "SPDX-License-Identifier: MIT\n")
+        self.run_cli("--apply")
+        result = self.run_cli("--mode", "beautify", "--apply")
+        self.assertIn("无文件变动", result.stdout)
+        self.assertEqual((self.source / "README.md").read_text().count('href="#quick-start"'), 1)
+
+    def test_license_badge_uses_only_real_nonempty_file_and_omits_conflict_identifier(self):
+        self.put("package.json", '{"name":"demo","license":"Apache-2.0"}')
+        self.put("LICENSE", "")
+        empty = self.workspace / "empty"
+        self.run_cli("--output", str(empty))
+        self.assertNotIn('href="LICENSE"', (empty / "README.md").read_text())
+        self.assertFalse((empty / "assets/stack-readme/zh-CN-license.svg").exists())
+        self.put("LICENSE", "SPDX-License-Identifier: MIT\n")
+        conflict = self.workspace / "conflict"
+        result = self.run_cli("--output", str(conflict))
+        cover = (conflict / "README.md").read_text()
+        self.assertIn('href="LICENSE"', cover)
+        self.assertIn("[LICENSE](LICENSE)", cover)
+        license_svg = ET.parse(conflict / "assets/stack-readme/zh-CN-license.svg").getroot()
+        self.assertEqual([n.text for n in license_svg.findall(".//{*}text")], ["许可证"])
+        self.assertIn("不一致", result.stdout)
+
+    def test_rewrite_does_not_overwrite_manually_written_secondary_readme(self):
+        self.put("README.md", "# Base project\n")
+        self.put("README.en.md", "# A manually written edition\n")
+        self.put(".stack-readme.toml", """
+[readme]
+languages = ["en"]
+summary = "用途"
+[locales.en]
+summary = "Purpose"
+""")
+        result = self.run_cli("--mode", "rewrite", "--apply", succeeds=False)
+        self.assertIn("手写语言版本", result.stderr)
+        self.assertEqual((self.source / "README.md").read_text(), "# Base project\n")
+        self.assertFalse((self.source / HERO).exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

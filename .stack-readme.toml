@@ -1,0 +1,33 @@
+[readme]
+name = "Stack README"
+summary = "从仓库或 ZIP 生成 GitHub README。"
+kind = "skill"
+visual = "readme"
+language = "zh-CN"
+languages = ["en"]
+result = "打开终端显示的预览目录，里面有 README 和配套 SVG。"
+features = [
+    "从头生成 README，也能保留旧正文，只更新首页。",
+    "让读者快速找到启动命令、切换语言、查看许可证。",
+    "配轻量 SVG，适配明暗主题，生成全程离线。",
+]
+
+[[commands]]
+label = "从 ZIP 生成预览"
+argv = ["python3", "scripts/readme.py", "/path/to/your-repo.zip"]
+
+[[links]]
+label = "使用指南"
+path = "docs/usage.md"
+
+[locales.en]
+summary = "Turn a repository or ZIP into a GitHub README people can skim and use."
+result = "Open the preview folder printed in your terminal to find the README and its SVG assets."
+features = [
+    "Start from scratch, or give an existing README a fresh front page without rewriting its text.",
+    "Help readers find startup commands, switch languages, and see the license.",
+    "Add lightweight SVG artwork in light and dark variants. Everything runs offline.",
+]
+command_labels = ["Preview a ZIP archive"]
+link_labels = ["Usage guide"]
+link_paths = ["docs/usage.en.md"]
