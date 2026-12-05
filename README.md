@@ -1,7 +1,7 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>给你的仓库写一份好看、好上手的 GitHub README。</strong></p>
+<p><strong>把本地仓库或 ZIP 变成好看、好上手的 GitHub README。</strong></p>
 <p>
   <a href="#quick-start"><img height="28" width="72" src="assets/stack-readme/zh-CN-start.svg" alt="快速开始"></a>
   <a href="docs/usage.md"><img height="28" width="72" src="assets/stack-readme/zh-CN-docs.svg" alt="使用指南"></a>
@@ -39,17 +39,18 @@ https://github.com/hzaeonai/stack-readme
 
 ### 手动安装与使用
 
-**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。当前仓库为私有，克隆前请登录有访问权限的 GitHub 账号。
+**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. 打开目标仓库** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
+**2. 生成第一份 README** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
 
 ```text
-$stack-readme 为这个仓库起草一份新的 GitHub README。讲清楚它做什么、怎么开始，配一张符合用途的 SVG，只给预览。
+$stack-readme 为这个仓库起草一份新的 GitHub README。
+讲清楚它做什么、怎么上手，配一张符合用途的 SVG。先给预览。
 ```
 
 **你会得到** · README 和配套 SVG 的预览。确认后，可以让 Codex 写回本地仓库。

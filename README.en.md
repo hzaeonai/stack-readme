@@ -1,7 +1,7 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>Give your project a GitHub README that looks good and gets readers started.</strong></p>
+<p><strong>Turn a local repository or ZIP into a GitHub README that looks good and gets readers started.</strong></p>
 <p>
   <a href="#quick-start"><img height="28" width="110" src="assets/stack-readme/en-start.svg" alt="Quick start"></a>
   <a href="docs/usage.en.md"><img height="28" width="132" src="assets/stack-readme/en-docs.svg" alt="Documentation"></a>
@@ -39,17 +39,19 @@ Check the installation instructions against my setup and preserve my existing se
 
 ### Manual installation and usage
 
-**1. Install in Codex** · Requires Git and Python 3.11+. This is a private repository; authenticate with a GitHub account that has access before cloning.
+**1. Install in Codex** · Requires Git and Python 3.11+.
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. Open your project** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
+**2. Generate your first README** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
 
 ```text
-$stack-readme Draft a new GitHub README for this repository. Explain what it does and how to get started, add a relevant SVG, and show me a preview only.
+$stack-readme Draft a new GitHub README for this repository.
+Explain what it does and how to get started, then add a relevant SVG.
+Show me a preview first.
 ```
 
 **What you get** · A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result.

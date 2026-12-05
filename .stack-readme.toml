@@ -1,23 +1,24 @@
 [readme]
 name = "Stack README"
-summary = "给你的仓库写一份好看、好上手的 GitHub README。"
+summary = "把本地仓库或 ZIP 变成好看、好上手的 GitHub README。"
 kind = "skill"
 visual = "readme"
 language = "zh-CN"
 languages = ["en"]
 result = "README 和配套 SVG 的预览。确认后，可以让 Codex 写回本地仓库。"
 quick_start = '''
-**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。当前仓库为私有，克隆前请登录有访问权限的 GitHub 账号。
+**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. 打开目标仓库** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
+**2. 生成第一份 README** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
 
 ```text
-$stack-readme 为这个仓库起草一份新的 GitHub README。讲清楚它做什么、怎么开始，配一张符合用途的 SVG，只给预览。
+$stack-readme 为这个仓库起草一份新的 GitHub README。
+讲清楚它做什么、怎么上手，配一张符合用途的 SVG。先给预览。
 ```
 '''
 features = [
@@ -35,20 +36,22 @@ host = "Codex"
 source = "https://github.com/hzaeonai/stack-readme"
 
 [locales.en]
-summary = "Give your project a GitHub README that looks good and gets readers started."
+summary = "Turn a local repository or ZIP into a GitHub README that looks good and gets readers started."
 result = "A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result."
 quick_start = '''
-**1. Install in Codex** · Requires Git and Python 3.11+. This is a private repository; authenticate with a GitHub account that has access before cloning.
+**1. Install in Codex** · Requires Git and Python 3.11+.
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. Open your project** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
+**2. Generate your first README** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
 
 ```text
-$stack-readme Draft a new GitHub README for this repository. Explain what it does and how to get started, add a relevant SVG, and show me a preview only.
+$stack-readme Draft a new GitHub README for this repository.
+Explain what it does and how to get started, then add a relevant SVG.
+Show me a preview first.
 ```
 '''
 features = [
