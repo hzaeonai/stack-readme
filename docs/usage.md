@@ -36,7 +36,7 @@ Node 项目优先读取 `package.json` 和锁文件；Python 项目读取 `pypro
 [readme]
 name = "项目名"
 summary = "帮助目标读者完成的事"
-kind = "cli" # cli | app | library | skill | docs | project
+kind = "cli" # cli | app | library | skill | plugin | docs | project
 visual = "report" # readme | search | report | service | automation | transform
 result = "执行后用户能够观察到的结果"
 features = ["维护者确认的主要用途或能力"]
@@ -65,6 +65,8 @@ link_labels = ["Usage guide"]
 
 若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。配图按读者要理解的动作选择，例如查询与结果用 `search`、表格到报告用 `report`、请求到响应用 `service`。没有合适场景时可不填，或在正文链接项目已有的真实截图。
 
-生成的首页先放快捷入口，再用小徽章展示已有的版本和运行环境。徽章都是仓库内的 SVG。许可证徽章直达真实的许可证文件；协议类型冲突时不展示缩写。流程图默认关闭，需要时可声明 `readme.flow = true`。
+技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 写已核实的宿主名，`source` 写真实 HTTPS 项目地址。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
+
+生成的首页先放快捷入口，再用小徽章展示已有的版本和运行环境。徽章都是仓库内的 SVG。许可证优先链接真实文件；只有清单声明时，徽章跳到许可证小节并说明来源。协议类型冲突时不展示缩写。流程图默认关闭，需要时可声明 `readme.flow = true`。
 
 `commands` 只用于显示。README 不附内部核验记录或工具署名。

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from urllib.parse import quote, unquote, urlsplit
 
 from .facts import Command, Facts, localize
-from .locales import COPY, Copy
+from .locales import COPY, INSTALL_COPY, Copy
 from .source import InputError, Repo
 from .visuals import badge, cover, flow, hero, width
 
@@ -75,8 +75,8 @@ def masthead(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
     if facts.links:
         _, path = facts.links[0]
         actions.append(badge_img(out, copy.docs, "docs", style, code, destination=quote(path, safe="/")))
-    if facts.license_file:
-        actions.append(license_badge(out, facts, style, facts.license_file))
+    if facts.license_file or facts.license_manifest:
+        actions.append(license_badge(out, facts, style, quote(facts.license_file, safe="/") if facts.license_file else "#license"))
     if actions:
         lines.append(badge_row(actions))
     statuses = []
@@ -99,10 +99,10 @@ def masthead(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
     return "\n".join(lines)
 
 
-def license_badge(out: Bundle, facts: Facts, style: str, path: str) -> str:
+def license_badge(out: Bundle, facts: Facts, style: str, destination: str) -> str:
     identifier = facts.license_id or ""
     return badge_img(out, COPY[facts.language].license, "license", style, facts.language,
-                     value=identifier if width(identifier) <= 18 else "", destination=quote(path, safe="/"))
+                     value=identifier if width(identifier) <= 18 else "", destination=destination)
 
 
 def command_section(commands: list[Command], copy: Copy, minimal: bool = False) -> str:
@@ -120,17 +120,34 @@ def command_section(commands: list[Command], copy: Copy, minimal: bool = False) 
     return "\n\n".join(groups)
 
 
+def agent_install_section(facts: Facts) -> str:
+    install = facts.agent_install
+    if install is None:
+        return ""
+    title, remote, local, request, host, checks, _, _ = INSTALL_COPY[facts.language]
+    drafts = [request + (host.format(host=install.host) if install.host else "")]
+    drafts[0] += f"：{facts.name.value}。" if facts.language == "zh-CN" else f": {facts.name.value}."
+    if install.source:
+        drafts.append(install.source)
+    drafts.append(checks)
+    return "\n\n".join((f"### {title}", remote if install.source else local, "```text\n" + "\n".join(drafts) + "\n```"))
+
+
 def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str]) -> str:
     copy = COPY[facts.language]
     quick = [c for c in facts.commands if not c.supporting]
     extra = [c for c in facts.commands if c.supporting]
-    has_quick_start = bool(facts.quick_start or quick)
+    has_quick_start = bool(facts.agent_install or facts.quick_start or quick)
     parts = [masthead(facts, style, out, editions, has_quick_start), f"{START}\n{picture(copy)}\n{END}"]
     if has_quick_start:
         intro = [f'<a name="quick-start"></a>\n\n## {copy.quick}']
+        if facts.agent_install:
+            intro.append(agent_install_section(facts))
+            if facts.quick_start or quick:
+                intro.append(f"### {INSTALL_COPY[facts.language][6]}")
         if facts.quick_start:
             intro.append(facts.quick_start)
-        else:
+        elif quick:
             flow_file = FLOW if len(editions) == 1 else f"assets/stack-readme/{facts.language}-quick-start.svg"
             if facts.flow and (artwork := flow(quick, style, copy.quick)):
                 out.files[flow_file] = artwork
@@ -152,6 +169,12 @@ def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str]) ->
     if facts.license_file:
         parts.append(f'<a name="license"></a>\n\n## {copy.license}\n\n'
                      f'[{facts.license_id or facts.license_file}]({quote(facts.license_file, safe="/")})')
+    elif facts.license_manifest:
+        manifest = facts.license_manifest
+        declaration = INSTALL_COPY[facts.language][7].format(
+            manifest=f"[`{manifest}`]({manifest})", identifier=md(facts.license_id or "")
+        )
+        parts.append(f'<a name="license"></a>\n\n## {copy.license}\n\n{declaration}')
     return "\n\n".join(parts) + "\n"
 
 
@@ -244,7 +267,9 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
                 anchor = quote(existing_quick[1].lower().replace(" ", "-"), safe="-")
                 actions.append(badge_img(output, copy.quick, "start", style, facts.language, destination=f"#{anchor}"))
             if facts.license_file:
-                actions.append(license_badge(output, facts, style, facts.license_file))
+                actions.append(license_badge(output, facts, style, quote(facts.license_file, safe="/")))
+            elif facts.license_manifest:
+                actions.append(license_badge(output, facts, style, facts.license_manifest))
         block = picture(copy)
         if actions:
             block = badge_row(actions, center=True) + "\n\n" + block

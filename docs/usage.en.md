@@ -12,6 +12,8 @@ Set a short project description with `--summary`. The optional `.stack-readme.to
 
 Use `--metadata /path/to/readme.toml` to supply those facts without editing the target repository. Set `readme.quick_start` to Markdown for a walkthrough with configuration or examples, and `locales.<language>.quick_start` for its translations. Set `readme.visual` when a scene fits the project's purpose: `readme`, `search`, `report`, `service`, `automation`, or `transform`. Otherwise keep the illustration based on the project type.
 
-The generated header uses local SVG badges for shortcuts, version, and runtime. A license badge links directly to the repository's license file when one exists.
+For installable agent extensions, add an `[agent_install]` table with an optional verified `host` and a real HTTPS `source`. Without a URL, readers are asked to open the project folder or attach a ZIP. Root skills and confirmed DeepSeek Harness bundles get an install prompt automatically. Keep manual steps in `readme.quick_start`.
+
+The generated header uses local SVG badges for shortcuts, version, and runtime. A license badge links directly to the license file, or to a section identifying the manifest declaration when no separate file exists.
 
 [README](../README.en.md) · [中文使用指南](usage.md)

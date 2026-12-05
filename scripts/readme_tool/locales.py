@@ -40,6 +40,45 @@ COPY = {
                "Иллюстрация проекта", "Установить зависимости", "Запустить проект", "Запустить тесты", "Версия"),
 }
 
+# Shared UI strings for an installable Agent extension, with no host guessed.
+INSTALL_COPY = {
+    "zh-CN": (
+        "让 Agent 安装（推荐）", "把下面这段话发给你的 Agent。",
+        "先在 Agent 中打开这个项目的文件夹，或附上项目 ZIP，再发送下面这段话。",
+        "请帮我安装这个项目", "到 {host}",
+        "先核对安装说明和我当前的环境，保留已有配置。安装后验证是否可用，告诉我在哪里打开或怎么调用。",
+        "手动安装与使用", "项目在 {manifest} 中声明：**{identifier}**。仓库未附独立许可证文件。",
+    ),
+    "en": (
+        "Ask your agent to install it (recommended)", "Send this to your agent:",
+        "Open the project folder in your agent or attach its ZIP, then send:",
+        "Please install this project", " in {host}",
+        "Check the installation instructions against my setup and preserve my existing settings. Verify it works and show me how to open or invoke it.",
+        "Manual installation and usage", "The project declares **{identifier}** in {manifest}. No standalone license file is included.",
+    ),
+    "ja": (
+        "エージェントにインストールを頼む（推奨）", "次の文をエージェントに送ってください。",
+        "プロジェクトをエージェントで開くか ZIP を添付し、次の文を送ってください。",
+        "このプロジェクトをインストールしてください", "（対象：{host}）",
+        "手順と現在の環境を確認し、既存の設定を残してください。動作を確認し、開き方や呼び出し方を教えてください。",
+        "手動インストールと使い方", "{manifest} で **{identifier}** が宣言されています。独立したライセンスファイルはありません。",
+    ),
+    "ko": (
+        "에이전트에 설치 요청 (권장)", "다음 문장을 에이전트에 보내세요.",
+        "프로젝트 폴더를 에이전트에서 열거나 ZIP을 첨부한 뒤 다음 문장을 보내세요.",
+        "이 프로젝트를 설치해 주세요", " (대상: {host})",
+        "설치 안내와 현재 환경을 확인하고 기존 설정을 유지해 주세요. 설치를 확인하고 열거나 호출하는 법을 알려 주세요.",
+        "수동 설치와 사용법", "{manifest}에 **{identifier}**로 선언되어 있습니다. 별도 라이선스 파일은 없습니다.",
+    ),
+    "ru": (
+        "Попросите агента установить проект", "Отправьте агенту этот запрос:",
+        "Откройте папку проекта в агенте или приложите ZIP, затем отправьте:",
+        "Установи этот проект, пожалуйста", " (среда: {host})",
+        "Сверь инструкции с моим окружением и сохрани мои настройки. Проверь установку и покажи, как открыть или вызвать проект.",
+        "Установка вручную и использование", "В {manifest} указана лицензия **{identifier}**. Отдельного файла лицензии нет.",
+    ),
+}
+
 
 def language(value: object) -> str:
     if isinstance(value, str):

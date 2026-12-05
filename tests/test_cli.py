@@ -59,6 +59,7 @@ class ReadmeWorkflow(unittest.TestCase):
         readme = (out / "README.md").read_text()
         self.assertIn("pnpm install --frozen-lockfile", readme)
         self.assertIn("pnpm run dev", readme)
+        self.assertNotIn("让 Agent 安装", readme)
         self.assertIn("Node.js · &gt;=20", readme)
         self.assertNotIn("pnpm run test", readme)
         self.assertNotIn("package.json#scripts", readme)
@@ -341,13 +342,19 @@ link_paths = ["docs/usage.en.md"]
         self.assertIn("无文件变动", result.stdout)
         self.assertEqual((self.source / "README.md").read_text().count('href="#quick-start"'), 1)
 
-    def test_license_badge_uses_only_real_nonempty_file_and_omits_conflict_identifier(self):
+    def test_license_prefers_file_but_renders_manifest_declaration_without_inventing_file(self):
         self.put("package.json", '{"name":"demo","license":"Apache-2.0"}')
         self.put("LICENSE", "")
         empty = self.workspace / "empty"
-        self.run_cli("--output", str(empty))
-        self.assertNotIn('href="LICENSE"', (empty / "README.md").read_text())
-        self.assertFalse((empty / "assets/stack-readme/zh-CN-license.svg").exists())
+        call = self.run_cli("--output", str(empty))
+        document = (empty / "README.md").read_text()
+        self.assertNotIn('href="LICENSE"', document)
+        self.assertIn('href="#license"', document)
+        self.assertIn('[`package.json`](package.json)', document)
+        self.assertIn("**Apache-2.0**", document)
+        self.assertIn("未附独立许可证文件", document)
+        self.assertIn("仅来自 package.json", call.stdout)
+        self.assertFalse((empty / "LICENSE").exists())
         self.put("LICENSE", "SPDX-License-Identifier: MIT\n")
         conflict = self.workspace / "conflict"
         result = self.run_cli("--output", str(conflict))
@@ -357,6 +364,52 @@ link_paths = ["docs/usage.en.md"]
         license_svg = ET.parse(conflict / "assets/stack-readme/zh-CN-license.svg").getroot()
         self.assertEqual([n.text for n in license_svg.findall(".//{*}text")], ["许可证"])
         self.assertIn("不一致", result.stdout)
+
+    def test_missing_or_closed_license_is_not_presented_as_open_source(self):
+        for index, value in enumerate((None, "UNLICENSED", "SEE LICENSE IN LICENSE", "NOASSERTION")):
+            with self.subTest(value=value):
+                self.put("package.json", json.dumps({"name": "demo", "license": value}))
+                out = self.workspace / str(index)
+                self.run_cli("--output", str(out))
+                self.assertNotIn("## 许可证", (out / "README.md").read_text())
+
+    def test_agent_plugin_gets_copyable_request_before_manual_steps(self):
+        self.put("package.json", json.dumps({
+            "name": "@local/polish", "license": "MIT",
+            "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},
+        }))
+        self.put("cordis.patch.yml", "- insert: []\n")
+        self.put(".stack-readme.toml", '''
+[readme]
+summary = "润色草稿。"
+quick_start = "从配置文件加入插件。"
+languages = ["en"]
+[locales.en]
+summary = "Polish drafts."
+quick_start = "Enable the plugin in your profile."
+''')
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        zh = (out / "README.md").read_text()
+        en = (out / "README.en.md").read_text()
+        self.assertLess(zh.index("让 Agent 安装"), zh.index("从配置文件加入插件"))
+        self.assertLess(en.index("Ask your agent"), en.index("Enable the plugin"))
+        self.assertIn("```text\n请帮我安装这个项目到 DeepSeek Harness", zh)
+        self.assertIn("或附上项目 ZIP", zh)
+        self.assertIn("已有配置", zh)
+        self.assertIn('href="#license"', zh)
+        self.assertNotIn("git clone", zh)
+
+    def test_explicit_agent_source_is_included_and_placeholders_are_rejected(self):
+        self.put("SKILL.md", "# Skill\n")
+        template = '[agent_install]\nhost = "Example Host"\nsource = "{}"\n'
+        url = "https://github.com/example/extension"
+        self.put(".stack-readme.toml", template.format(url))
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        self.assertIn(f"\n{url}\n", (out / "README.md").read_text())
+        self.put(".stack-readme.toml", template.format("https://github.com/<your-name>/plugin"))
+        self.assertIn("真实的 HTTPS", self.run_cli(succeeds=False).stderr)
 
     def test_rewrite_does_not_overwrite_manually_written_secondary_readme(self):
         self.put("README.md", "# Base project\n")

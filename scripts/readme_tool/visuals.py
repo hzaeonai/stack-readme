@@ -29,7 +29,7 @@ STYLES = {
     "blueprint": Palette("#EAF3FA", "#15304A", "#48667D", "#225FAA", "#D9E8F6", "#A8C3DB", "#E98652"),
 }
 KIND_LABELS = {"cli": "CLI TOOL", "app": "APPLICATION", "library": "LIBRARY", "skill": "AGENT SKILL",
-               "docs": "DOCUMENTATION", "project": "PROJECT"}
+               "plugin": "AGENT PLUGIN", "docs": "DOCUMENTATION", "project": "PROJECT"}
 
 
 def look(kind: str, requested: str) -> str:

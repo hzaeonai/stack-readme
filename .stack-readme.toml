@@ -30,6 +30,10 @@ features = [
 label = "使用指南"
 path = "docs/usage.md"
 
+[agent_install]
+host = "Codex"
+source = "https://github.com/hzaeonai/stack-readme"
+
 [locales.en]
 summary = "Give your project a GitHub README that looks good and gets readers started."
 result = "A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result."

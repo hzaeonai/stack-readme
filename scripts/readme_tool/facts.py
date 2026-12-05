@@ -5,6 +5,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 
 from .source import InputError, Repo
 from .locales import COPY, language
@@ -12,7 +13,7 @@ from .locales import COPY, language
 
 METADATA = ".stack-readme.toml"
 READMES = ("README.md", "readme.md", "Readme.md", "README.markdown", "readme.markdown")
-KINDS = {"cli", "app", "library", "skill", "docs", "project"}
+KINDS = {"cli", "app", "library", "skill", "plugin", "docs", "project"}
 CONCEPTS = {"readme", "search", "report", "service", "automation", "transform"}
 LOCKS = {
     "npm": ("package-lock.json", "npm-shrinkwrap.json"),
@@ -44,6 +45,12 @@ class Command:
     role: str = ""
 
 
+@dataclass(frozen=True)
+class AgentInstall:
+    host: str = ""
+    source: str = ""
+
+
 @dataclass
 class Facts:
     name: Fact
@@ -54,6 +61,8 @@ class Facts:
     quick_start: str = ""
     license_file: str | None = None
     license_id: str | None = None
+    license_manifest: str | None = None
+    agent_install: AgentInstall | None = None
     version: str | None = None
     readme: str | None = None
     commands: list[Command] = field(default_factory=list)
@@ -210,6 +219,33 @@ def quick_start_text(value: object) -> str:
     return value.strip()
 
 
+def agent_entry(repo: Repo, kind: str, dsh: bool, config: dict) -> AgentInstall | None:
+    if "agent_install" not in config:
+        if dsh:
+            return AgentInstall("DeepSeek Harness")
+        if kind == "skill" and repo.readable_file("SKILL.md"):
+            return AgentInstall()
+        return None
+    setting = config["agent_install"]
+    if setting is False:
+        return None
+    if not isinstance(setting, dict) or not setting.keys() <= {"host", "source"}:
+        raise InputError(f"{METADATA} 的 agent_install 应为表格或 false。")
+    host = plain(setting.get("host"), 80) or ("DeepSeek Harness" if dsh else "")
+    source = setting.get("source", "")
+    try:
+        if not isinstance(source, str):
+            raise ValueError
+        url = urlsplit(source)
+        if source and (url.scheme != "https" or not url.hostname or not url.path.strip("/")
+                       or url.username is not None or url.password is not None or url.query or url.fragment
+                       or len(source) > 300 or not re.fullmatch(r"https://[A-Za-z0-9._:/~%+-]+", source)):
+            raise ValueError
+    except ValueError as error:
+        raise InputError(f"{METADATA} 的 agent_install.source 应为真实的 HTTPS 项目地址。") from error
+    return AgentInstall(host, source)
+
+
 def collect(repo: Repo, original: str, readme: str | None, name: str = "", summary: str = "",
             purpose_only: bool = False, requested_languages: str = "", metadata: dict | None = None) -> Facts:
     custom = manifest(repo, METADATA) if metadata is None else metadata
@@ -230,6 +266,13 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         else:
             py = data
     project = obj(py.get("project"))
+    patch = obj(obj(node.get("dsh")).get("bundle")).get("patch")
+    dsh_bundle = False
+    if isinstance(patch, str):
+        try:
+            dsh_bundle = repo.readable_file(patch.removeprefix("./"))
+        except InputError:
+            pass
     heading_name = heading(original)
     named = next(
         Fact(value, ref) for value, ref in [
@@ -255,7 +298,9 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
     if kind and kind not in KINDS:
         raise InputError(f"{METADATA} 的 kind 仅支持 {', '.join(sorted(KINDS))}。")
     if not kind:
-        if repo.readable_file("SKILL.md"):
+        if dsh_bundle:
+            kind = "plugin"
+        elif repo.readable_file("SKILL.md"):
             kind = "skill"
         elif obj(project.get("scripts")) or node.get("bin"):
             kind = "cli"
@@ -283,15 +328,19 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
     if visual != "" and (not isinstance(visual, str) or visual not in CONCEPTS):
         raise InputError(f"readme.visual 应留空或从 {', '.join(sorted(CONCEPTS))} 中选择。")
     facts.visual = visual
-    facts.license_file = repo.root_file(("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "UNLICENSE"))
-    if facts.license_file:
+    license_text = ""
+    for candidate in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "COPYING.md", "COPYING.txt", "UNLICENSE"):
+        path = repo.root_file((candidate,))
+        if not path:
+            continue
         try:
-            license_text = repo.read(facts.license_file, 131072)
-            if not license_text or not license_text.lstrip("\ufeff").strip():
-                facts.license_file = None
+            license_text = (repo.read(path, 131072) or "").lstrip("\ufeff").strip()
         except InputError:
-            pass
-    facts.license_id = license_identifier(repo, facts.license_file, node, project, facts.hints)
+            continue
+        if license_text:
+            facts.license_file = path
+            break
+    collect_license(facts, license_text, node, project)
     versions = {plain(obj.get("version"), 32) for obj in (node, project)} - {""}
     if len(versions) == 1:
         value = versions.pop()
@@ -299,6 +348,7 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             facts.version = value.removeprefix("v")
     if purpose_only:
         return facts
+    facts.agent_install = agent_entry(repo, kind, dsh_bundle, custom)
     if "quick_start" in config:
         facts.quick_start = quick_start_text(config["quick_start"])
     result = plain(config.get("result"), 240)
@@ -333,25 +383,22 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         facts.commands = declared_commands(repo, custom["commands"])
     if not facts.summary:
         facts.hints.append("未确认项目用途；正文没有补写功能。可用 --summary 补一句项目简介。")
-    if not facts.quick_start and not any(not c.supporting for c in facts.commands):
+    if not facts.quick_start and not facts.agent_install and not any(not c.supporting for c in facts.commands):
         facts.hints.append("未确认快速开始命令；不会生成猜测的安装、启动或配置说明。")
-    elif not facts.quick_start and facts.commands[0].ref == "pyproject.toml#build-system.build-backend":
+    elif not facts.quick_start and facts.commands and facts.commands[0].ref == "pyproject.toml#build-system.build-backend":
         facts.hints.append("只确认了 Python 安装入口；如需首次使用示例，可声明实际命令。")
     return facts
 
 
-def license_identifier(repo: Repo, path: str | None, node: dict, project: dict, hints: list[str]) -> str | None:
-    if not path:
-        return None
-    candidates = {v for v in (
-        plain(node.get("license"), 64), plain(project.get("license"), 64),
-    ) if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]{1,48}", v) and v.upper() not in {"UNLICENSED", "NONE"}}
-    try:
-        text = (repo.read(path, 131072) or "").lstrip("\ufeff").strip()
-    except InputError:
-        return None
-    if not text:
-        return None
+def collect_license(facts: Facts, text: str, node: dict, project: dict) -> None:
+    # Treat manifest strings as declarations. An actual license file is a separate fact.
+    declarations = {
+        path: value.strip()
+        for path, value in (("package.json", node.get("license")), ("pyproject.toml", project.get("license")))
+        if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]{1,48}", value.strip())
+        and not value.upper().startswith("LICENSEREF-")
+    }
+    candidates = set(declarations.values())
     spdx = re.search(r"(?m)^SPDX-License-Identifier:[ \t]*([A-Za-z0-9.+-]+)[ \t]*$", text)
     identified = spdx[1] if spdx else None
     if not identified:
@@ -365,9 +412,16 @@ def license_identifier(repo: Repo, path: str | None, node: dict, project: dict, 
     if identified:
         candidates.add(identified)
     if len(candidates) > 1:
-        hints.append("许可证声明和文件标识不一致，只链接原许可证，不展示协议缩写。")
-        return None
-    return identified
+        facts.hints.append("许可证证据不一致，不展示协议缩写；请核对许可证文件和清单。")
+        return
+    if facts.license_file:
+        facts.license_id = identified
+    elif candidates:
+        identifier = next(iter(candidates))
+        if identifier.upper() not in {"UNLICENSED", "NONE", "UNKNOWN", "NOASSERTION", "PROPRIETARY"}:
+            facts.license_id = identifier
+            facts.license_manifest = next(iter(declarations))
+            facts.hints.append(f"许可证 {identifier} 仅来自 {facts.license_manifest}；未找到独立许可证文件。")
 
 
 def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:

@@ -9,7 +9,7 @@
 </p>
 <p>
   <img height="20" width="110" src="assets/stack-readme/zh-CN-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.1.0">
+  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.2.0">
 </p>
 <p><strong>简体中文</strong> &nbsp;·&nbsp; <a href="README.en.md" hreflang="en">English</a></p>
 </div>
@@ -26,6 +26,18 @@
 <a name="quick-start"></a>
 
 ## 快速开始
+
+### 让 Agent 安装（推荐）
+
+把下面这段话发给你的 Agent。
+
+```text
+请帮我安装这个项目到 Codex：Stack README。
+https://github.com/hzaeonai/stack-readme
+先核对安装说明和我当前的环境，保留已有配置。安装后验证是否可用，告诉我在哪里打开或怎么调用。
+```
+
+### 手动安装与使用
 
 **1. 安装到 Codex** · 需要 Git 和 Python 3.11+。当前仓库为私有，克隆前请登录有访问权限的 GitHub 账号。
 
