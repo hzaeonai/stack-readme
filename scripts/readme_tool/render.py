@@ -63,14 +63,14 @@ def badge_row(items: list[str], *, center: bool = False) -> str:
 
 
 def masthead(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
-             quick: list[Command]) -> str:
+             has_quick_start: bool) -> str:
     copy = COPY[facts.language]
     code = facts.language
     lines = [f'{MASTHEAD}\n<div align="center">', f"<h1>{h(facts.name.value)}</h1>"]
     if facts.summary:
         lines.append(f"<p><strong>{h(facts.summary.value)}</strong></p>")
     actions = []
-    if quick:
+    if has_quick_start:
         actions.append(badge_img(out, copy.quick, "start", style, code, destination="#quick-start"))
     if facts.links:
         _, path = facts.links[0]
@@ -124,25 +124,29 @@ def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str]) ->
     copy = COPY[facts.language]
     quick = [c for c in facts.commands if not c.supporting]
     extra = [c for c in facts.commands if c.supporting]
-    parts = [masthead(facts, style, out, editions, quick), f"{START}\n{picture(copy)}\n{END}"]
-    if facts.features:
-        bullets = "\n".join(f"- {md(fact.value)}" for fact in facts.features)
-        parts.append(f"## {copy.highlights}\n\n{bullets}")
-    if quick:
+    has_quick_start = bool(facts.quick_start or quick)
+    parts = [masthead(facts, style, out, editions, has_quick_start), f"{START}\n{picture(copy)}\n{END}"]
+    if has_quick_start:
         intro = [f'<a name="quick-start"></a>\n\n## {copy.quick}']
-        flow_file = FLOW if len(editions) == 1 else f"assets/stack-readme/{facts.language}-quick-start.svg"
-        if facts.flow and (artwork := flow(quick, style, copy.quick)):
-            out.files[flow_file] = artwork
-            caption = " → ".join(md(c.label) for c in quick)
-            intro.append(f"![{caption}]({flow_file})")
-        intro.append(copy.root + ("。" if facts.language in {"zh-CN", "ja"} else "."))
-        intro.append(command_section(quick, copy, minimal=len(quick) == 1))
+        if facts.quick_start:
+            intro.append(facts.quick_start)
+        else:
+            flow_file = FLOW if len(editions) == 1 else f"assets/stack-readme/{facts.language}-quick-start.svg"
+            if facts.flow and (artwork := flow(quick, style, copy.quick)):
+                out.files[flow_file] = artwork
+                caption = " → ".join(md(c.label) for c in quick)
+                intro.append(f"![{caption}]({flow_file})")
+            intro.append(copy.root + ("。" if facts.language in {"zh-CN", "ja"} else "."))
+            intro.append(command_section(quick, copy, minimal=len(quick) == 1))
         if facts.result:
             intro.append(f"**{copy.result}** · {md(facts.result.value)}")
         parts.append("\n\n".join(intro))
+    if facts.features:
+        bullets = "\n".join(f"- {md(fact.value)}" for fact in facts.features)
+        parts.append(f"## {copy.highlights}\n\n{bullets}")
     if extra:
         parts.append(f"## {copy.commands}\n\n{command_section(extra, copy)}")
-    if len(facts.links) > 1 or (facts.links and not quick):
+    if len(facts.links) > 1 or (facts.links and not has_quick_start):
         items = " · ".join(f"[{md(label)}]({quote(path, safe='/')})" for label, path in facts.links)
         parts.append(f"## {copy.docs}\n\n{items}")
     if facts.license_file:
@@ -220,8 +224,11 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
     output = Bundle(notices=list(facts.hints))
     quick = [command for command in facts.commands if not command.supporting]
     if mode == "art":
-        output.files[HERO] = hero(facts, style)
-        if (artwork := flow(quick, style)) is not None:
+        output.files[HERO] = (cover(style, kind=facts.kind, concept=facts.visual)
+                              if facts.visual else hero(facts, style))
+        if facts.visual:
+            output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual)
+        if not facts.quick_start and (artwork := flow(quick, style)) is not None:
             output.files[FLOW] = artwork
         return output
     output.files[HERO] = cover(style, kind=facts.kind, concept=facts.visual)

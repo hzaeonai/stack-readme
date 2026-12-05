@@ -13,6 +13,7 @@ from .locales import COPY, language
 METADATA = ".stack-readme.toml"
 READMES = ("README.md", "readme.md", "Readme.md", "README.markdown", "readme.markdown")
 KINDS = {"cli", "app", "library", "skill", "docs", "project"}
+CONCEPTS = {"readme", "search", "report", "service", "automation", "transform"}
 LOCKS = {
     "npm": ("package-lock.json", "npm-shrinkwrap.json"),
     "pnpm": ("pnpm-lock.yaml",),
@@ -50,6 +51,7 @@ class Facts:
     summary: Fact | None = None
     runtime: Fact | None = None
     result: Fact | None = None
+    quick_start: str = ""
     license_file: str | None = None
     license_id: str | None = None
     version: str | None = None
@@ -202,9 +204,15 @@ def declared_commands(repo: Repo, values: object) -> list[Command]:
     return commands
 
 
+def quick_start_text(value: object) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 4000 or "\x00" in value:
+        raise InputError(f"{METADATA} 的 quick_start 应为非空 Markdown 文本（最多 4000 字符）。")
+    return value.strip()
+
+
 def collect(repo: Repo, original: str, readme: str | None, name: str = "", summary: str = "",
-            purpose_only: bool = False, requested_languages: str = "") -> Facts:
-    custom = manifest(repo, METADATA)
+            purpose_only: bool = False, requested_languages: str = "", metadata: dict | None = None) -> Facts:
+    custom = manifest(repo, METADATA) if metadata is None else metadata
     config = obj(custom.get("readme"))
     # Decoration may still use a title/description from manifests, but does not
     # let broken optional project metadata prevent a presentation-only edit.
@@ -272,8 +280,8 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         raise InputError("readme.flow 应为 true 或 false。")
     facts.flow = config.get("flow", False)
     visual = config.get("visual", "")
-    if visual not in ("", "readme"):
-        raise InputError("readme.visual 应留空或设置为 readme。")
+    if visual != "" and (not isinstance(visual, str) or visual not in CONCEPTS):
+        raise InputError(f"readme.visual 应留空或从 {', '.join(sorted(CONCEPTS))} 中选择。")
     facts.visual = visual
     facts.license_file = repo.root_file(("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "UNLICENSE"))
     if facts.license_file:
@@ -291,6 +299,8 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             facts.version = value.removeprefix("v")
     if purpose_only:
         return facts
+    if "quick_start" in config:
+        facts.quick_start = quick_start_text(config["quick_start"])
     result = plain(config.get("result"), 240)
     facts.result = Fact(result, f"{METADATA}#readme.result") if result else None
     features = config.get("features", [])
@@ -323,9 +333,9 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         facts.commands = declared_commands(repo, custom["commands"])
     if not facts.summary:
         facts.hints.append("未确认项目用途；正文没有补写功能。可用 --summary 补一句项目简介。")
-    if not any(not c.supporting for c in facts.commands):
+    if not facts.quick_start and not any(not c.supporting for c in facts.commands):
         facts.hints.append("未确认快速开始命令；不会生成猜测的安装、启动或配置说明。")
-    elif facts.commands[0].ref == "pyproject.toml#build-system.build-backend":
+    elif not facts.quick_start and facts.commands[0].ref == "pyproject.toml#build-system.build-backend":
         facts.hints.append("只确认了 Python 安装入口；如需首次使用示例，可声明实际命令。")
     return facts
 
@@ -368,6 +378,10 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
         return replace(facts, commands=commands)
     translated = obj(facts.translations.get(code))
     updates = {}
+    if facts.quick_start:
+        if "quick_start" not in translated:
+            return None
+        updates["quick_start"] = quick_start_text(translated["quick_start"])
     for field_name in ("summary", "result"):
         original = getattr(facts, field_name)
         value = plain(translated.get(field_name), 240)

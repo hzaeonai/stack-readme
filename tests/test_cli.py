@@ -109,6 +109,72 @@ build-backend = "setuptools.build_meta"
         self.assertIn("只确认了 Python 安装入口", result.stdout)
         self.assertFalse((out / FLOW).exists())
 
+    def test_external_evidence_documents_a_non_node_application_and_illustrates_its_purpose(self):
+        self.put("go.mod", "module example.com/csv-report\n\ngo 1.23\n")
+        self.put("main.go", "package main\nfunc main() { panic(\"must not be executed\") }\n")
+        self.put("examples/sample.csv", "month,total\nJanuary,42\n")
+        self.put("docs/example.md", "# Report example\n")
+        metadata = self.workspace / "facts.toml"
+        metadata.write_text("""
+[readme]
+name = "CSV Report"
+summary = "把 CSV 流水变成图表报告。"
+kind = "app"
+visual = "report"
+result = "output.html 包含月度总额。"
+quick_start = '''
+从仓库根目录运行：
+
+```sh
+go run . examples/sample.csv > output.html
+```
+
+[查看示例](docs/example.md)
+'''
+""")
+        out = self.workspace / "preview"
+        call = self.run_cli("--metadata", str(metadata), "--output", str(out))
+        document = (out / "README.md").read_text()
+        self.assertIn('href="#quick-start"', document)
+        self.assertIn("go run . examples/sample.csv > output.html", document)
+        self.assertIn("[查看示例](docs/example.md)", document)
+        self.assertIn("output.html 包含月度总额。", document)
+        self.assertNotIn("$stack-readme", document)
+        self.assertNotIn("链接不存在", call.stdout)
+        self.assertFalse((self.source / "output.html").exists())
+        self.assertFalse((self.source / ".stack-readme.toml").exists())
+        light = (out / HERO).read_bytes()
+        dark = (out / HERO.with_name("hero-dark.svg")).read_bytes()
+        for data in (light, dark):
+            self.assertEqual(ET.fromstring(data).find("{*}title").text, "Data to report")
+        generic = self.workspace / "generic"
+        self.run_cli("--output", str(generic))
+        self.assertNotIn("go run", (generic / "README.md").read_text())
+        self.assertNotEqual((generic / HERO).read_bytes(), light)
+
+    def test_library_example_can_include_code_without_inventing_a_start_command(self):
+        self.put("pyproject.toml", '[project]\nname = "small-lib"\nrequires-python = ">=3.11"\n')
+        self.put("small_lib.py", 'def normalize(value):\n    return value.strip()\n')
+        self.put(".stack-readme.toml", """
+[readme]
+summary = "清理字段首尾空白。"
+quick_start = '''
+```python
+from small_lib import normalize
+assert normalize(" input ") == "input"
+```
+'''
+languages = ["en"]
+[locales.en]
+summary = "Trim whitespace around fields."
+""")
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        document = (out / "README.md").read_text()
+        self.assertIn("from small_lib import normalize", document)
+        self.assertNotIn("运行项目", document)
+        self.assertFalse((out / "README.en.md").exists())
+
     def test_custom_commands_use_validated_working_directory_and_entrypoint(self):
         self.put("tools/hello.py", "raise RuntimeError('never execute on upload')\n")
         self.put("docs/main.md", "# Docs")

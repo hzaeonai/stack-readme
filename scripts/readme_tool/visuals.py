@@ -240,6 +240,27 @@ def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str
             f'<path d="M72 103l19-20 19 20Zm21 0 16-13 17 13z" fill="{accent}" opacity=".76"/>'
             f'<circle cx="114" cy="82" r="4" fill="{spark}"/>'
         )
+    scenes = {
+        "search": ("Search and results", "An index is queried to find matching items.",
+                   "M24 62h29v20H24zm4 7h20m-20 6h14m-17 29h29v20H25zm5 7h19m-19 6h13",
+                   "M44 83a7 7 0 1014 0 7 7 0 10-14 0zm12 5 6 6m11-13h53m-53 9h38m-38 13h53"),
+        "report": ("Data to report", "Tabular records become a report with a chart.",
+                   "M23 60h33v61H23zm0 15h33m-33 16h33m-33 15h33M37 60v61",
+                   "M41 103h106M55 101V90h12v11m12 0V81h12v20m12 0V74h12v27m12 0V87h12v14"),
+        "service": ("Request and response", "A client sends a request and receives a response.",
+                    "M23 62h33v22H23zm0 34h33v22H23zm7-25h4m-4 34h4m7-34h9m-9 34h9",
+                    "M44 82h50m-7-6 7 6-7 6m53 10H90m7-6-7 6 7 6m9-26h29m-83 24h26"),
+        "automation": ("Input to repeated action", "An input triggers a repeatable workflow.",
+                       "M25 63h31v17H25zm0 27h31v17H25zm5-19h20m-20 27h20m-13 9v15m-5-5 5 5 5-5",
+                       "M48 92h35m-6-6 6 6-6 6m10-20h24v27H87zm28 14h24m-6-6 6 6-6 6"),
+        "transform": ("Input to output", "An input is converted into a new format.",
+                      "M24 61h22l10 11v46H24zm22 0v11h10m-25 13h18m-18 9h18m-18 9h13",
+                      "M47 99l11-15 11 15m-18-5h14m20-4h20m-5-5 5 5-5 5m15-13h19v17h-19zm4 13 4-5 4 4 4-6"),
+    }
+    if concept in scenes:
+        _, _, path_in, path_out = scenes[concept]
+        left_icon = f'<path d="{path_in}"/>'
+        right_icon = f'<path d="{path_out}" fill="none" stroke="{accent}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
     content = f"""
 <defs>
   <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
@@ -288,6 +309,9 @@ def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str
 """
     if concept == "readme":
         return frame(960, 234, "Repository to README", "Project files become a structured README page.", content)
+    if concept in scenes:
+        title, description, _, _ = scenes[concept]
+        return frame(960, 234, title, description, content)
     return frame(960, 234, "Project illustration", f"A stylized illustration for a {kind} project.", content)
 
 

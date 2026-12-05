@@ -1,10 +1,11 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>Turn a repository or ZIP into a GitHub README people can skim and use.</strong></p>
+<p><strong>Give your project a GitHub README that looks good and gets readers started.</strong></p>
 <p>
   <a href="#quick-start"><img height="28" width="110" src="assets/stack-readme/en-start.svg" alt="Quick start"></a>
   <a href="docs/usage.en.md"><img height="28" width="132" src="assets/stack-readme/en-docs.svg" alt="Documentation"></a>
+  <a href="LICENSE"><img height="28" width="132" src="assets/stack-readme/en-license.svg" alt="License · MIT"></a>
 </p>
 <p>
   <img height="20" width="110" src="assets/stack-readme/en-runtime.svg" alt="Python · &gt;=3.11">
@@ -22,20 +23,33 @@
 </p>
 <!-- stack-readme:hero:end -->
 
-## Highlights
-
-- Start from scratch, or give an existing README a fresh front page without rewriting its text.
-- Help readers find startup commands, switch languages, and see the license.
-- Add lightweight SVG artwork in light and dark variants. Everything runs offline.
-
 <a name="quick-start"></a>
 
 ## Quick start
 
-Run from the repository root.
+**1. Install in Codex** · Requires Git and Python 3.11+. This is a private repository; authenticate with a GitHub account that has access before cloning.
 
 ```sh
-python3 scripts/readme.py /path/to/your-repo.zip
+mkdir -p "$HOME/.agents/skills"
+git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**What you get** · Open the preview folder printed in your terminal to find the README and its SVG assets.
+**2. Open your project** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
+
+```text
+$stack-readme Draft a new GitHub README for this repository. Explain what it does and how to get started, add a relevant SVG, and show me a preview only.
+```
+
+**What you get** · A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result.
+
+## Highlights
+
+- Explain what the project does and show how to launch the app, call the library, or install the skill.
+- Illustrate the project's input and result with SVGs for light and dark themes.
+- Add language links, shortcuts, and the project's actual license. Generation needs no extra model or online service.
+
+<a name="license"></a>
+
+## License
+
+[MIT](LICENSE)

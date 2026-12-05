@@ -4,6 +4,7 @@ import argparse
 import os
 import sys
 import tempfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -21,6 +22,7 @@ def args_parser() -> argparse.ArgumentParser:
     p.add_argument("--style", choices=("auto", *STYLES), default="auto", help="SVG 风格")
     p.add_argument("--name", default="", help="显式指定项目展示名称")
     p.add_argument("--summary", default="", help="说明项目给谁、解决什么问题")
+    p.add_argument("--metadata", type=Path, help="用指定的本地 TOML 声明替代仓库内 .stack-readme.toml")
     p.add_argument("--languages", default="", help="逗号分隔的语言；第一个可生成的版本使用主 README 文件名")
     output = p.add_mutually_exclusive_group()
     output.add_argument("--output", type=Path, help="仓库之外的新目录或空目录，用于生成预览")
@@ -96,8 +98,20 @@ def run(opt: argparse.Namespace) -> int:
             raise InputError(f"已有 {alternative}。请先确定迁移方式，或用 art 单独生成插图。")
         if readme is None and repo.archive is None and (repo.path / "README.md").is_symlink() and opt.apply:
             raise InputError("README.md 是符号链接，已保留。")
+        metadata = None
+        if opt.metadata:
+            try:
+                with opt.metadata.expanduser().open("rb") as stream:
+                    content = stream.read(524289)
+                if len(content) > 524288:
+                    raise InputError("--metadata 文件超过 512 KiB。")
+                metadata = tomllib.loads(content.decode("utf-8"))
+            except InputError:
+                raise
+            except (ValueError, RecursionError) as error:
+                raise InputError("--metadata 文件不是有效的 TOML。") from error
         facts = collect(repo, old, readme, opt.name, opt.summary,
-                        purpose_only=mode == "beautify", requested_languages=opt.languages)
+                        purpose_only=mode == "beautify", requested_languages=opt.languages, metadata=metadata)
         style = look(facts.kind, opt.style)
         bundle = compose(repo, facts, style, mode, old)
         if opt.apply:
@@ -120,7 +134,7 @@ def run(opt: argparse.Namespace) -> int:
                 print(f"  {path.relative_to(destination)}")
         else:
             print("  无文件变动")
-        if mode in {"new", "rewrite"} and facts.commands:
+        if mode in {"new", "rewrite"} and (facts.commands or facts.quick_start):
             bundle.notices.append("命令只做静态核对，未运行目标项目。")
         for message in bundle.notices:
             print(f"提示：{message}")

@@ -1,10 +1,11 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>从仓库或 ZIP 生成 GitHub README。</strong></p>
+<p><strong>给你的仓库写一份好看、好上手的 GitHub README。</strong></p>
 <p>
   <a href="#quick-start"><img height="28" width="72" src="assets/stack-readme/zh-CN-start.svg" alt="快速开始"></a>
   <a href="docs/usage.md"><img height="28" width="72" src="assets/stack-readme/zh-CN-docs.svg" alt="使用指南"></a>
+  <a href="LICENSE"><img height="28" width="111" src="assets/stack-readme/zh-CN-license.svg" alt="许可证 · MIT"></a>
 </p>
 <p>
   <img height="20" width="110" src="assets/stack-readme/zh-CN-runtime.svg" alt="Python · &gt;=3.11">
@@ -22,20 +23,33 @@
 </p>
 <!-- stack-readme:hero:end -->
 
-## 亮点
-
-- 从头生成 README，也能保留旧正文，只更新首页。
-- 让读者快速找到启动命令、切换语言、查看许可证。
-- 配轻量 SVG，适配明暗主题，生成全程离线。
-
 <a name="quick-start"></a>
 
 ## 快速开始
 
-在仓库根目录运行。
+**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。当前仓库为私有，克隆前请登录有访问权限的 GitHub 账号。
 
 ```sh
-python3 scripts/readme.py /path/to/your-repo.zip
+mkdir -p "$HOME/.agents/skills"
+git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**你会得到** · 打开终端显示的预览目录，里面有 README 和配套 SVG。
+**2. 打开目标仓库** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
+
+```text
+$stack-readme 为这个仓库起草一份新的 GitHub README。讲清楚它做什么、怎么开始，配一张符合用途的 SVG，只给预览。
+```
+
+**你会得到** · README 和配套 SVG 的预览。确认后，可以让 Codex 写回本地仓库。
+
+## 亮点
+
+- 让读者先看懂仓库做什么，再按实际入口启动应用、调用库或安装技能。
+- 用贴合项目用途的 SVG 解释输入和结果，支持明暗主题。
+- 支持语言切换、快捷入口和真实的许可证链接。生成无需接入额外模型或在线服务。
+
+<a name="license"></a>
+
+## 许可证
+
+[MIT](LICENSE)

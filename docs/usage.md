@@ -1,6 +1,6 @@
 # 使用 Stack README
 
-需要 Python 3.11 或更新版本；生成、验收和预览文件的导出不联网。可以从 Codex 用 `SKILL.md`，也可以直接运行命令。
+日常使用请看 [安装与调用](../README.md#quick-start)。下面是无需打开 Codex、直接批量生成的方式。需要 Python 3.11+；生成不联网。
 
 ```sh
 # 一个本地仓库
@@ -30,13 +30,14 @@ python3 scripts/readme.py /path/to/repo --mode rewrite --apply
 
 ## 仓库声明
 
-Node 项目优先读取 `package.json` 和锁文件；Python 项目读取 `pyproject.toml`。没有已确认的命令或用途时，工具在终端提示缺项。可用 `--summary` 补一句用途。维护者也可以在目标仓库根目录放 `.stack-readme.toml`，为实际使用方式提供声明：
+Node 项目优先读取 `package.json` 和锁文件；Python 项目读取 `pyproject.toml`。其它项目可由技能阅读仓库证据并整理用途、首次使用步骤和结果。维护者也可以把信息写到目标根目录的 `.stack-readme.toml`；处理 ZIP 或不想改动目标时，可用 `--metadata /path/to/readme.toml` 指定外部声明文件。该文件会替代仓库内声明，链接和命令的相对路径仍从目标仓库根目录查找。
 
 ```toml
 [readme]
 name = "项目名"
 summary = "帮助目标读者完成的事"
 kind = "cli" # cli | app | library | skill | docs | project
+visual = "report" # readme | search | report | service | automation | transform
 result = "执行后用户能够观察到的结果"
 features = ["维护者确认的主要用途或能力"]
 language = "zh-CN"
@@ -61,6 +62,8 @@ link_labels = ["Usage guide"]
 ```
 
 选择语言时支持简体中文、英语、日语、韩语、俄语，也可用 `--languages zh-CN,en` 指定新建或重写的版本。翻译项目自己的简介、亮点、结果和手写标签；命令始终共用。可用 `link_paths` 指定同一文档的本地译本。缺译文的语言不会出现在导航。
+
+若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。配图按读者要理解的动作选择，例如查询与结果用 `search`、表格到报告用 `report`、请求到响应用 `service`。没有合适场景时可不填，或在正文链接项目已有的真实截图。
 
 生成的首页先放快捷入口，再用小徽章展示已有的版本和运行环境。徽章都是仓库内的 SVG。许可证徽章直达真实的许可证文件；协议类型冲突时不展示缩写。流程图默认关闭，需要时可声明 `readme.flow = true`。
 

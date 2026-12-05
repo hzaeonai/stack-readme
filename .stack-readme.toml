@@ -1,33 +1,56 @@
 [readme]
 name = "Stack README"
-summary = "从仓库或 ZIP 生成 GitHub README。"
+summary = "给你的仓库写一份好看、好上手的 GitHub README。"
 kind = "skill"
 visual = "readme"
 language = "zh-CN"
 languages = ["en"]
-result = "打开终端显示的预览目录，里面有 README 和配套 SVG。"
-features = [
-    "从头生成 README，也能保留旧正文，只更新首页。",
-    "让读者快速找到启动命令、切换语言、查看许可证。",
-    "配轻量 SVG，适配明暗主题，生成全程离线。",
-]
+result = "README 和配套 SVG 的预览。确认后，可以让 Codex 写回本地仓库。"
+quick_start = '''
+**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。当前仓库为私有，克隆前请登录有访问权限的 GitHub 账号。
 
-[[commands]]
-label = "从 ZIP 生成预览"
-argv = ["python3", "scripts/readme.py", "/path/to/your-repo.zip"]
+```sh
+mkdir -p "$HOME/.agents/skills"
+git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
+```
+
+**2. 打开目标仓库** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
+
+```text
+$stack-readme 为这个仓库起草一份新的 GitHub README。讲清楚它做什么、怎么开始，配一张符合用途的 SVG，只给预览。
+```
+'''
+features = [
+    "让读者先看懂仓库做什么，再按实际入口启动应用、调用库或安装技能。",
+    "用贴合项目用途的 SVG 解释输入和结果，支持明暗主题。",
+    "支持语言切换、快捷入口和真实的许可证链接。生成无需接入额外模型或在线服务。",
+]
 
 [[links]]
 label = "使用指南"
 path = "docs/usage.md"
 
 [locales.en]
-summary = "Turn a repository or ZIP into a GitHub README people can skim and use."
-result = "Open the preview folder printed in your terminal to find the README and its SVG assets."
+summary = "Give your project a GitHub README that looks good and gets readers started."
+result = "A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result."
+quick_start = '''
+**1. Install in Codex** · Requires Git and Python 3.11+. This is a private repository; authenticate with a GitHub account that has access before cloning.
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
+```
+
+**2. Open your project** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
+
+```text
+$stack-readme Draft a new GitHub README for this repository. Explain what it does and how to get started, add a relevant SVG, and show me a preview only.
+```
+'''
 features = [
-    "Start from scratch, or give an existing README a fresh front page without rewriting its text.",
-    "Help readers find startup commands, switch languages, and see the license.",
-    "Add lightweight SVG artwork in light and dark variants. Everything runs offline.",
+    "Explain what the project does and show how to launch the app, call the library, or install the skill.",
+    "Illustrate the project's input and result with SVGs for light and dark themes.",
+    "Add language links, shortcuts, and the project's actual license. Generation needs no extra model or online service.",
 ]
-command_labels = ["Preview a ZIP archive"]
 link_labels = ["Usage guide"]
 link_paths = ["docs/usage.en.md"]
