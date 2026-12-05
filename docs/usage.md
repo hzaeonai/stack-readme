@@ -38,8 +38,9 @@ name = "项目名"
 summary = "帮助目标读者完成的事"
 kind = "cli" # cli | app | library | skill | plugin | docs | project
 visual = "report" # readme | search | report | service | automation | transform
+visual_labels = ["月度 CSV", "支出报告"]
+visual_alt = "月度 CSV 表格变成支出报告和柱状图。"
 result = "执行后用户能够观察到的结果"
-features = ["维护者确认的主要用途或能力"]
 language = "zh-CN"
 languages = ["en"]
 
@@ -55,15 +56,31 @@ path = "docs/usage.md"
 
 [locales.en]
 summary = "A short explanation of who this project helps."
+visual_labels = ["Monthly CSV", "Expense report"]
+visual_alt = "A monthly CSV table becomes an expense report and bar chart."
 result = "The first visible result after running the command."
-features = ["A capability checked by the maintainer."]
 command_labels = ["Show help"]
 link_labels = ["Usage guide"]
 ```
 
 选择语言时支持简体中文、英语、日语、韩语、俄语，也可用 `--languages zh-CN,en` 指定新建或重写的版本。翻译项目自己的简介、亮点、结果和手写标签；命令始终共用。可用 `link_paths` 指定同一文档的本地译本。缺译文的语言不会出现在导航。
 
-若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。配图按读者要理解的动作选择，例如查询与结果用 `search`、表格到报告用 `report`、请求到响应用 `service`。没有合适场景时可不填，或在正文链接项目已有的真实截图。
+若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。
+
+按真实用途选图，例如搜索用 `search`、表格到报告用 `report`、请求到响应用 `service`。`visual_labels` 是图上显示的「输入」和「结果」两个短标签，`visual_alt` 是图片的替代说明。两者都应提供对应译文。仓库已有更有说服力的截图时，声明 `[proof]` 让它替代 SVG 主图：
+
+```toml
+[proof]
+path = "docs/images/report.png" # 仓库内的 PNG、JPEG 或 WebP，最多 4 MiB
+alt = "报告显示各月份的支出总额。"
+caption = "用样例流水生成的月度报告。"
+
+[locales.en.proof]
+alt = "The report shows total expenses for each month."
+caption = "A monthly report generated from the sample transactions."
+```
+
+这些字段用于新建与重写。截图按原相对路径复制到预览，写回时引用原图。更多场景见[写作与配图](editorial.md)。
 
 技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 写已核实的宿主名，`source` 写真实 HTTPS 项目地址。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
 

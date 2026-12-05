@@ -1,15 +1,15 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>把本地仓库或 ZIP 变成好看、好上手的 GitHub README。</strong></p>
+<p><strong>把仓库或 ZIP 变成一份读者看得懂、能照着上手的 GitHub README。</strong></p>
 <p>
-  <a href="#quick-start"><img height="28" width="72" src="assets/stack-readme/zh-CN-start.svg" alt="快速开始"></a>
-  <a href="docs/usage.md"><img height="28" width="72" src="assets/stack-readme/zh-CN-docs.svg" alt="使用指南"></a>
-  <a href="LICENSE"><img height="28" width="111" src="assets/stack-readme/zh-CN-license.svg" alt="许可证 · MIT"></a>
+  <a href="#quick-start"><img height="32" width="95" src="assets/stack-readme/zh-CN-start.svg" alt="快速开始"></a>
+  <a href="docs/usage.md"><img height="32" width="95" src="assets/stack-readme/zh-CN-docs.svg" alt="使用指南"></a>
 </p>
 <p>
+  <a href="LICENSE"><img height="20" width="85" src="assets/stack-readme/zh-CN-license.svg" alt="许可证 · MIT"></a>
   <img height="20" width="110" src="assets/stack-readme/zh-CN-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.2.0">
+  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.3.0">
 </p>
 <p><strong>简体中文</strong> &nbsp;·&nbsp; <a href="README.en.md" hreflang="en">English</a></p>
 </div>
@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/hero-dark.svg">
-    <img width="960" src="assets/stack-readme/hero.svg" alt="项目插图">
+    <img width="960" src="assets/stack-readme/hero.svg" alt="仓库中的文件整理成带插图和快速开始的 GitHub README。">
   </picture>
 </p>
 <!-- stack-readme:hero:end -->
@@ -39,27 +39,26 @@ https://github.com/hzaeonai/stack-readme
 
 ### 手动安装与使用
 
-**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。
+需要 Git 和 Python 3.11+。也可以手动把技能装到 Codex：
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. 生成第一份 README** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
+### 生成第一份 README
+
+在 Codex 打开目标仓库，或附上仓库 ZIP，发送：
 
 ```text
-$stack-readme 为这个仓库起草一份新的 GitHub README。
-讲清楚它做什么、怎么上手，配一张符合用途的 SVG。先给预览。
+$stack-readme 给这个项目写一份 GitHub README。
+说明它解决什么问题，用一个真实例子教我上手，配一张能看懂用途的图。
+先给我预览。
 ```
 
-**你会得到** · README 和配套 SVG 的预览。确认后，可以让 Codex 写回本地仓库。
+已有 README？也可以只刷新首图和导航，保留正文。生成不需要额外的模型 API 或网络服务。
 
-## 亮点
-
-- 让读者先看懂仓库做什么，再按实际入口启动应用、调用库或安装技能。
-- 用贴合项目用途的 SVG 解释输入和结果，支持明暗主题。
-- 支持语言切换、快捷入口和真实的许可证链接。生成无需接入额外模型或在线服务。
+**你会得到** · 拿到可检查的 README 和配图。满意后，让 Codex 把它们写回目标仓库。
 
 <a name="license"></a>
 

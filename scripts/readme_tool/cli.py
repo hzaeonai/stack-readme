@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 from .facts import READMES, collect
-from .render import END, START, Bundle, compose
+from .render import END, MASTHEAD, PROOF, START, Bundle, compose
 from .source import InputError, Repo
 from .visuals import GENERATED, STYLES, look
 
@@ -42,12 +42,12 @@ def preview_root(repo: Repo, requested: Path | None) -> Path:
     return root
 
 
-def atomic(path: Path, text: str) -> None:
+def atomic(path: Path, text: str | bytes) -> None:
     with tempfile.NamedTemporaryFile(mode="wb", prefix=f".{path.name}-", dir=path.parent,
                                      delete=False) as stream:
         pending = Path(stream.name)
         try:
-            stream.write(text.encode("utf-8"))
+            stream.write(text.encode("utf-8") if isinstance(text, str) else text)
             stream.close()
             os.chmod(pending, path.stat().st_mode & 0o777 if path.exists() else 0o644)
             pending.replace(path)
@@ -69,7 +69,8 @@ def plan_apply(repo: Repo, bundle: Bundle, old: str) -> list[tuple[Path, str]]:
             if (existing or "") != old:
                 raise InputError("README 已变化，重新生成后再写回。")
         elif name in bundle.editions:
-            if existing is not None and not (START in existing and END in existing):
+            if existing is not None and not (existing.startswith(MASTHEAD + "\n") and
+                                             ((START in existing and END in existing) or PROOF in existing)):
                 raise InputError(f"已存在手写语言版本 {name}；请先预览并人工合并。")
         elif existing is not None and not existing.startswith(GENERATED + "\n"):
             raise InputError(f"已存在手写资产 {name}，未覆盖。")
@@ -124,6 +125,7 @@ def run(opt: argparse.Namespace) -> int:
         else:
             destination = preview_root(repo, opt.output)
             writes = [(destination / name, text) for name, text in bundle.files.items()]
+            writes.extend((destination / name, data) for name, data in bundle.preview_assets.items())
         for path, text in writes:
             path.parent.mkdir(parents=True, exist_ok=True)
             atomic(path, text)

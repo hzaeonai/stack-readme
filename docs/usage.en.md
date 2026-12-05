@@ -12,6 +12,8 @@ Set a short project description with `--summary`. The optional `.stack-readme.to
 
 Use `--metadata /path/to/readme.toml` to supply those facts without editing the target repository. Set `readme.quick_start` to Markdown for a walkthrough with configuration or examples, and `locales.<language>.quick_start` for its translations. Set `readme.visual` when a scene fits the project's purpose: `readme`, `search`, `report`, `service`, `automation`, or `transform`. Otherwise keep the illustration based on the project type.
 
+Use `readme.visual_labels` for two short labels naming the input and result, and `readme.visual_alt` for accessible image text. Translate both fields for each edition. To use an existing screenshot as the main image instead, add `[proof]` with the repository-relative `path` to a PNG, JPEG, or WebP (up to 4 MiB), `alt`, and an optional `caption`. Use `[locales.<language>.proof]` to translate the alt text and caption. The preview includes the original screenshot.
+
 For installable agent extensions, add an `[agent_install]` table with an optional verified `host` and a real HTTPS `source`. Without a URL, readers are asked to open the project folder or attach a ZIP. Root skills and confirmed DeepSeek Harness bundles get an install prompt automatically. Keep manual steps in `readme.quick_start`.
 
 The generated header uses local SVG badges for shortcuts, version, and runtime. A license badge links directly to the license file, or to a section identifying the manifest declaration when no separate file exists.

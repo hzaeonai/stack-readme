@@ -24,7 +24,7 @@ class Palette:
 
 
 STYLES = {
-    "studio": Palette("#FAF1E1", "#261629", "#614B5F", "#EB5D3B", "#381B3E", "#CEB9AD", "#FBB850"),
+    "studio": Palette("#F4F7FB", "#182239", "#465773", "#465BDD", "#171F38", "#C3CEE1", "#79ADEA"),
     "terminal": Palette("#0E1921", "#F3F8F1", "#AAC0BA", "#85EDB1", "#162B31", "#3B5453", "#F7CF83"),
     "blueprint": Palette("#EAF3FA", "#15304A", "#48667D", "#225FAA", "#D9E8F6", "#A8C3DB", "#E98652"),
 }
@@ -86,16 +86,17 @@ def frame(w: int, h: int, title: str, desc: str, content: str) -> str:
 def studio_art(p: Palette) -> str:
     return f"""
     <g transform="translate(654 28)">
-      <rect width="360" height="294" rx="6" fill="{p.panel}"/>
-      <path d="M22 34h316M22 258h316M31 22v250M329 22v250" stroke="#B589A4" opacity=".34"/>
-      <circle cx="279" cy="120" r="57" fill="{p.secondary}"/>
-      <circle cx="279" cy="120" r="73" fill="none" stroke="#E5A280" opacity=".47" stroke-dasharray="3 6"/>
-      <path d="M45 222L166 54l75 105-58 78H70z" fill="{p.accent}"/>
-      <path d="M111 229l84-112 72 49-62 63z" fill="#FBEBD1"/>
-      <path d="M151 227l56-71 32 25-36 46z" fill="#DCA6C2"/>
-      <path d="M83 242h224M112 249h168" stroke="#FBEBD1" opacity=".45"/>
-      <path d="M72 105h40m-20-20v40M298 193h27m-13.5-13.5v27" stroke="#FBEBD1" stroke-width="2"/>
-      <circle cx="54" cy="195" r="5" fill="{p.secondary}"/>
+      <defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+        <circle cx="10" cy="10" r="1.2" fill="{p.secondary}" opacity=".35"/>
+      </pattern></defs>
+      <rect width="360" height="294" rx="10" fill="{p.panel}"/>
+      <rect x="12" y="12" width="336" height="270" rx="7" fill="url(#dots)"/>
+      <rect x="139" y="75" width="161" height="148" rx="10" fill="{p.accent}"/>
+      <rect x="59" y="52" width="167" height="158" rx="10" fill="{p.panel}" stroke="{p.secondary}" stroke-width="2"/>
+      <path d="m107 94-14 12 14 12m27-30-13 36m27-30 14 12-14 12" fill="none"
+        stroke="{p.secondary}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M92 150h99m-99 17h67m-67 17h82M246 170h33m-33 16h24m-24 16h33"
+        fill="none" stroke="{p.bg}" opacity=".75" stroke-width="3" stroke-linecap="round"/>
     </g>"""
 
 
@@ -207,118 +208,180 @@ def flow(steps: list[Command], style: str, caption: str = "首次使用流程") 
     return frame(total, 182, caption, " → ".join(step.label for step in steps), "\n".join(content))
 
 
-def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str = "") -> str:
-    """A compact illustration; all important text stays in the README."""
-    shades = {
-        "studio": ("#E8F2EB", "#176856", "#CDE4D8", "#193D35", "#C4B5FD"),
-        "terminal": ("#E4F2ED", "#14604F", "#C6E6D7", "#143E34", "#F8CF7F"),
-        "blueprint": ("#EAF0FB", "#345B9C", "#CCDDF7", "#22395B", "#BFCBF7"),
+# Title, accessibility description, and distinct composition per purpose.
+SCENES = {
+    "readme": ("Repository to README", "Repository files are composed into a README with text, an illustration, and a quick start."),
+    "search": ("Search and results", "A query narrows an index to a set of matching items."),
+    "report": ("Data to report", "An illustrative table and bar chart show the transformation of records into a report."),
+    "service": ("Request and response", "Two lanes show a request and a response traveling between a client and a service."),
+    "automation": ("Input to repeated action", "Three stations represent an input, an action, and its result."),
+    "transform": ("Before and after", "Two overlapping specimens show the input and the transformed output."),
+}
+
+
+def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str = "",
+          labels: tuple[str, str] | None = None) -> str:
+    palettes = {
+        "studio": (("#F4F7FB", "#182239", "#465773", "#465BDD", "#FFFFFF", "#C3CEE1", "#368AD2"),
+                   ("#111827", "#E9EFFF", "#AFBED8", "#9CAEFF", "#1B2539", "#475674", "#7FCBFF")),
+        "terminal": (("#EEF2EF", "#233631", "#4A655A", "#17694E", "#F8FCF9", "#AAC2B7", "#F4B660"),
+                     ("#111F23", "#E7F6EE", "#A8C3B7", "#88E7BC", "#233439", "#4D6B69", "#F4BF79")),
+        "blueprint": (("#EBF1FA", "#1E3657", "#486182", "#2A5E9D", "#F8FBFF", "#B1C3DC", "#EFAE71"),
+                      ("#142138", "#E7F0FF", "#ADBFDD", "#92BDFE", "#22344F", "#4A6489", "#F4B982")),
     }
-    mist, accent, line, ink, spark = shades[style]
-    if dark:
-        mist, accent, line, ink, paper, back = "#162821", "#9BDFC4", "#4B7464", "#D0F2E5", "#29493E", "#1C3028"
-        if style == "blueprint":
-            mist, accent, line, ink, paper, back = "#19253A", "#ABC8FF", "#38516F", "#DEEAFF", "#253B55", "#21334A"
-    else:
-        paper, back = "#FFFFFF", "#F7FAF7" if style != "blueprint" else "#F5F8FF"
-    left, right = {
-        "cli": ("M23 64l13 11-13 11m20 0h20M23 105l11 9-11 9m20 0h12",
-                "M45 87l8 7-8 7m21-9h39m-21 12h42"),
-        "library": ("M25 63l15-7 15 7v16l-15 7-15-7zm0 0 15 7 15-7m-15 7v16"
-                     "M25 104l15-7 15 7v16l-15 7-15-7zm0 0 15 7 15-7m-15 7v16",
-                    "M76 89l14-7 14 7v13l-14 7-14-7zm0 0 14 7 14-7m-14 7v13"),
-        "app": ("M25 61h31v25H25zm0 9h31m-21 30h21v21H25v-21zm-10 8h31",
-                "M39 104l19-15 15 8 20-17 14 6 19-10m-87 28h87"),
-        "docs": ("M28 62h25v25H28zm6 7h13m-13 5h13m-13 5h8M28 99h25v25H28zm6 7h13m-13 5h13",
-                 "M57 82h66m-66 9h46m-46 9h56"),
-    }.get(kind, ("M26 64h12l4 5h14v16H26zM26 101h12l4 5h14v16H26z",
-                 "M57 84h66m-66 10h45m-45 10h57"))
-    left_icon = f'<path d="{left}"/>'
-    right_icon = f'<path d="{right}" fill="none" stroke="{accent}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
+    bg, ink, muted, accent, paper, edge, spark = palettes[style][dark]
+
+    def rules(x: int, y: int, lengths: tuple[int, ...], gap: int, *, color: str = muted) -> str:
+        return "".join(f'<path d="M{x} {y+i*gap}h{length}" stroke="{color}" stroke-width="4" '
+                       'stroke-linecap="round"/>' for i, length in enumerate(lengths))
+
+    def panel(x: int, y: int, w: int, h: int, radius: int = 10) -> str:
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{paper}" stroke="{edge}"/>'
+
     if concept == "readme":
-        right_icon = (
-            f'<path d="M72 103l19-20 19 20Zm21 0 16-13 17 13z" fill="{accent}" opacity=".76"/>'
-            f'<circle cx="114" cy="82" r="4" fill="{spark}"/>'
-        )
-    scenes = {
-        "search": ("Search and results", "An index is queried to find matching items.",
-                   "M24 62h29v20H24zm4 7h20m-20 6h14m-17 29h29v20H25zm5 7h19m-19 6h13",
-                   "M44 83a7 7 0 1014 0 7 7 0 10-14 0zm12 5 6 6m11-13h53m-53 9h38m-38 13h53"),
-        "report": ("Data to report", "Tabular records become a report with a chart.",
-                   "M23 60h33v61H23zm0 15h33m-33 16h33m-33 15h33M37 60v61",
-                   "M41 103h106M55 101V90h12v11m12 0V81h12v20m12 0V74h12v27m12 0V87h12v14"),
-        "service": ("Request and response", "A client sends a request and receives a response.",
-                    "M23 62h33v22H23zm0 34h33v22H23zm7-25h4m-4 34h4m7-34h9m-9 34h9",
-                    "M44 82h50m-7-6 7 6-7 6m53 10H90m7-6-7 6 7 6m9-26h29m-83 24h26"),
-        "automation": ("Input to repeated action", "An input triggers a repeatable workflow.",
-                       "M25 63h31v17H25zm0 27h31v17H25zm5-19h20m-20 27h20m-13 9v15m-5-5 5 5 5-5",
-                       "M48 92h35m-6-6 6 6-6 6m10-20h24v27H87zm28 14h24m-6-6 6 6-6 6"),
-        "transform": ("Input to output", "An input is converted into a new format.",
-                      "M24 61h22l10 11v46H24zm22 0v11h10m-25 13h18m-18 9h18m-18 9h13",
-                      "M47 99l11-15 11 15m-18-5h14m20-4h20m-5-5 5 5-5 5m15-13h19v17h-19zm4 13 4-5 4 4 4-6"),
-    }
-    if concept in scenes:
-        _, _, path_in, path_out = scenes[concept]
-        left_icon = f'<path d="{path_in}"/>'
-        right_icon = f'<path d="{path_out}" fill="none" stroke="{accent}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
-    content = f"""
-<defs>
-  <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
-    <circle cx="2" cy="2" r="1.1" fill="{accent}" opacity=".26"/>
-  </pattern>
-  <linearGradient id="wash" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
-    <stop offset="0" stop-color="{back}"/><stop offset="1" stop-color="{mist}"/>
-  </linearGradient>
-</defs>
-<rect x="1" y="1" width="958" height="232" rx="19" fill="url(#wash)" stroke="{line}"/>
-<rect x="17" y="17" width="926" height="200" rx="11" fill="url(#dots)" opacity=".6"/>
-<path d="M50 55V39h16m844 0h-16m16 0v16M50 179v16h16m844 0h-16m16 0v-16"
-      fill="none" stroke="{accent}" stroke-opacity=".48" stroke-width="1.5"/>
-<circle cx="481" cy="116" r="53" fill="{mist}" stroke="{line}" stroke-width="1.5"/>
-<circle cx="481" cy="116" r="64" fill="none" stroke="{accent}" stroke-opacity=".3" stroke-dasharray="2 7"/>
-<path d="M337 116h83m123 0h64" stroke="{accent}" stroke-width="2" stroke-dasharray="3 7" opacity=".65"/>
-<g transform="translate(458 92)" fill="none" stroke="{accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M5 24h34M28 13l11 11-11 11"/>
-  <path d="M12 8h7M12 40h7" opacity=".45"/>
+        # The mark is a binding fold: source fragments line up with a single published page.
+        height = 318
+        content = f"""
+<defs><pattern id="scene-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+  <circle cx="10" cy="10" r="1.1" fill="{edge}"/>
+</pattern></defs>
+<rect x="50" y="26" width="860" height="266" rx="8" fill="url(#scene-grid)" opacity=".64"/>
+<path d="M92 179H391M448 179h409" stroke="{edge}" stroke-dasharray="4 8"/>
+<g transform="translate(91 101) rotate(-8 112 62)">
+ {panel(0,0,229,127)}
+ <path d="M19 23h190" stroke="{edge}"/>
+ {rules(24,45,(86,133,100,62),16)}
 </g>
-<g transform="translate(127 42)">
-  <rect x="12" y="15" width="187" height="137" rx="15" fill="{ink}" opacity=".1"/>
-  <rect width="188" height="140" rx="14" fill="{paper}" stroke="{line}" stroke-width="2"/>
-  <path d="M0 37h188" stroke="{line}" stroke-width="2"/>
-  <circle cx="20" cy="19" r="4" fill="{accent}"/><circle cx="34" cy="19" r="4" fill="{spark}"/>
-  <circle cx="48" cy="19" r="4" fill="{line}"/>
-  <g fill="none" stroke="{accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    {left_icon}
-    <path d="M76 73h74m-74 36h52" opacity=".48"/>
-  </g>
+<g transform="translate(135 113) rotate(6 106 68)">
+ {panel(0,0,237,128)}
+ <path d="M20 38l-9 8 9 8m20-16 9 8-9 8m-8-21-6 26" fill="none" stroke="{accent}" stroke-width="3"/>
+ {rules(64,41,(139,99),14)} {rules(18,80,(142,182,105),14)}
 </g>
-<g transform="translate(640 33)">
-  <rect x="12" y="15" width="189" height="165" rx="14" fill="{ink}" opacity=".12"/>
-  <rect width="188" height="165" rx="14" fill="{paper}" stroke="{line}" stroke-width="2"/>
-  <path d="M0 59h188" stroke="{line}"/>
-  <rect x="65" y="18" width="58" height="6" rx="3" fill="{ink}"/>
-  <rect x="42" y="33" width="104" height="4" rx="2" fill="{accent}" opacity=".6"/>
-  <rect x="65" y="45" width="31" height="7" rx="3" fill="{accent}"/>
-  <rect x="102" y="45" width="21" height="7" rx="3" fill="{spark}"/>
-  <rect x="19" y="70" width="150" height="51" rx="6" fill="{mist}" stroke="{line}"/>
-  {right_icon}
-  <path d="M21 134h71m-71 12h132" stroke="{accent}" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+<g transform="translate(447 155)" fill="{accent}">
+ <path d="M0 14h53l-13-13h10l21 18-21 18H40l13-13H0Z"/>
+ <circle cx="-20" cy="19" r="4"/><circle cx="-36" cy="19" r="2.5"/>
 </g>
-<path d="M882 84v21m-10-10h20M102 155v17m-8-8h16" stroke="{accent}" stroke-width="2" stroke-linecap="round"/>
-<path d="M587 65l5 5-5 5-5-5zm-218 85 4 4-4 4-4-4z" fill="{spark}" stroke="{accent}" stroke-width="1"/>
+<path d="M556 43h285v223H556z" fill="{accent}" opacity=".12" transform="translate(10 10)"/>
+{panel(556,43,285,223,7)}
+<path d="M557 78h283" stroke="{edge}"/>
+<circle cx="577" cy="61" r="4" fill="{accent}"/><circle cx="591" cy="61" r="4" fill="{spark}"/>
+<text x="820" y="65" font-family="{MONO}" font-size="13" fill="{muted}" text-anchor="end">README.md</text>
+<path d="M584 101h8v23h-8zm14 0h105v8H598z" fill="{ink}"/>
+{rules(600,122,(153,),16)}
+<rect x="584" y="140" width="230" height="62" rx="5" fill="{accent}" opacity=".13"/>
+<path d="M602 188l38-34 27 24 23-17 32 27Z" fill="{accent}"/>
+<circle cx="686" cy="153" r="7" fill="{spark}"/>
+<path d="M740 157h55m-55 13h39m-39 13h46" stroke="{accent}" stroke-width="3" stroke-linecap="round"/>
+{rules(585,224,(105,165),15)}
 """
-    if concept == "readme":
-        return frame(960, 234, "Repository to README", "Project files become a structured README page.", content)
-    if concept in scenes:
-        title, description, _, _ = scenes[concept]
-        return frame(960, 234, title, description, content)
-    return frame(960, 234, "Project illustration", f"A stylized illustration for a {kind} project.", content)
+    elif concept == "report":
+        height = 280
+        grid = "".join(f'<path d="M{190+i*49} 64v154"/>' for i in range(5)) + "".join(
+            f'<path d="M165 {87+i*24}h245"/>' for i in range(5))
+        bars = "".join(f'<rect x="{557+i*47}" y="{204-h}" width="28" height="{h}" rx="3" '
+                       f'fill="{spark if i==3 else accent}"/>' for i,h in enumerate((41,74,60,112,84,101)))
+        content = f"""
+{panel(135,51,304,179)} {panel(514,37,323,207)}
+<g stroke="{edge}">{grid}</g>
+<rect x="165" y="111" width="245" height="24" fill="{accent}" opacity=".19"/>
+{rules(177,121,(40,),9,color=accent)} {rules(249,121,(75,),9,color=accent)}
+<path d="M533 208h283m-283-42h283m-283-42h283m-283-42h283" stroke="{edge}"/>
+{bars}<circle cx="476" cy="139" r="17" fill="{accent}"/>
+<path d="M468 139h15m-5-5 5 5-5 5" stroke="{paper}" stroke-width="2" fill="none"/>
+"""
+    elif concept == "search":
+        height = 256
+        content = f"""
+<path d="M190 72h159l80 60 95-60h159M204 202h145l80-60 95 60h222" fill="none" stroke="{edge}" stroke-dasharray="4 5"/>
+{panel(78,91,804,85,43)}
+<circle cx="147" cy="133" r="13" fill="none" stroke="{accent}" stroke-width="4"/>
+<path d="m157 143 11 11" stroke="{accent}" stroke-width="4" stroke-linecap="round"/>
+{rules(194,134,(163,),12,color=ink)}
+<rect x="735" y="106" width="119" height="53" rx="26" fill="{accent}"/>
+<path d="M773 132h42m-12-10 12 10-12 10" stroke="{paper}" stroke-width="3" fill="none"/>
+<circle cx="429" cy="132" r="7" fill="{spark}"/>
+{rules(251,71,(104,),12)}{rules(252,204,(112,),12)}{rules(581,71,(71,),12)}{rules(630,204,(112,),12)}
+"""
+    elif concept in {"service", "automation"}:
+        height = 256
+        stations = (196, 482, 768) if concept == "automation" else (196, 768)
+        points = "".join(f'<circle cx="{x}" cy="128" r="48" fill="{paper}" stroke="{edge}" stroke-width="2"/>'
+                         f'<rect x="{x-15}" y="113" width="30" height="30" rx="6" fill="none" stroke="{accent}" stroke-width="3"/>'
+                         for x in stations)
+        content = f"""
+<path d="M194 128h574" stroke="{edge}" stroke-width="3"/>
+{points}
+<path d="M245 113h474m-13-10 13 10-13 10" fill="none" stroke="{accent}" stroke-width="2"/>
+<path d="M719 146H245m13-10-13 10 13 10" fill="none" stroke="{muted}" stroke-width="2" stroke-dasharray="4 5"/>
+<circle cx="376" cy="113" r="8" fill="{spark}"/><circle cx="592" cy="146" r="7" fill="{accent}"/>
+<path d="M62 53h36m-18-18v36M860 189h36m-18-18v36" stroke="{edge}"/>
+""" if concept == "service" else f"""
+<path d="M115 72h730M115 184h730M196 72v112m286-112v112m286-112v112" stroke="{edge}" stroke-dasharray="4 6"/>
+<path d="M196 128h286 286" fill="none" stroke="{accent}" stroke-width="4"/>
+{points}<circle cx="337" cy="128" r="7" fill="{spark}"/><circle cx="625" cy="128" r="7" fill="{spark}"/>
+"""
+    elif concept == "transform":
+        height = 274
+        content = f"""
+<path d="M72 148h816" stroke="{edge}" stroke-dasharray="3 8"/>
+<circle cx="466" cy="136" r="69" fill="none" stroke="{edge}" stroke-dasharray="2 6"/>
+<g transform="translate(141 87) rotate(-9 147 74)">
+ {panel(0,0,316,138)} {rules(27,44,(139,204,104,169),17)}
+</g>
+<g transform="translate(510 56) rotate(5 149 88)">
+ {panel(0,0,321,168)}
+ <path d="M24 26v112" stroke="{accent}" stroke-width="3"/>
+ {rules(42,35,(115,),15,color=ink)} {rules(42,59,(220,155),15)}
+ {rules(42,105,(115,),15,color=ink)} {rules(42,129,(211,165),15)}
+</g>
+<path d="M466 87q4 42 45 49-41 7-45 49-5-42-45-49 40-7 45-49Z" fill="{accent}"/>
+<path d="M491 68q2 16 17 18-15 2-17 18-2-16-17-18 15-2 17-18Z" fill="{spark}"/>
+"""
+    else:
+        # Type-only fallback is deliberately compact and makes no product claims.
+        height = 234
+        motif = {
+            "cli": "M-42-20l25 20-25 20m41 1h38",
+            "library": "M0-35l40 23v43L0 53l-40-22v-43zM-40-12 0 11l40-23M0 11v42",
+            "app": "M-48-32h96v64h-96zm0 15h96m-62 0v49",
+            "docs": "M0 40q-22-12-44-6v-68q23-5 44 8 21-13 44-8v68q-22-6-44 6zM0-26v66",
+        }.get(kind, "M-42-23h34l10 11h40v45h-84z")
+        content = f"""
+<path d="M66 117h294m240 0h294" stroke="{edge}" stroke-dasharray="3 7"/>
+<circle cx="480" cy="117" r="79" fill="{paper}" stroke="{edge}"/>
+<circle cx="480" cy="117" r="66" fill="none" stroke="{edge}" stroke-dasharray="2 7"/>
+<path d="{motif}" transform="translate(480 117)" fill="none" stroke="{accent}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="360" cy="117" r="6" fill="{accent}"/><circle cx="600" cy="117" r="6" fill="{spark}"/>
+"""
+    title, description = SCENES.get(concept, ("Project illustration", f"A stylized illustration for a {kind} project."))
+    if labels:
+        divider = height - 8
+        rows = [wrap(label, 12.5, 3) for label in labels]
+        line_count = max(map(len, rows))
+        columns = "".join(
+            f'<text x="{x}" y="{divider + 35 + 30 * (i + (line_count - len(lines)) / 2)}" '
+            f'font-size="31" text-anchor="middle" font-weight="650">{escape(line)}</text>'
+            for x, lines in zip((258, 702), rows)
+            for i, line in enumerate(lines)
+        )
+        center = divider + 26 + 15 * (line_count - 1)
+        content += f"""
+<path d="M72 {divider}h816" stroke="{edge}"/>
+<g font-family="{SYSTEM}" fill="{ink}">{columns}</g>
+<path d="M468 {center}h24m-8-8 8 8-8 8" fill="none" stroke="{accent}" stroke-width="2.5"/>
+"""
+        height += 46 + 30 * (line_count - 1)
+        description = f"{labels[0]} → {labels[1]}"
+    return frame(960, height, title, description,
+                 f'<rect x=".5" y=".5" width="959" height="{height-1}" rx="14" fill="{bg}" stroke="{edge}"/>'
+                 f'<defs><clipPath id="frame"><rect x="1" y="1" width="958" height="{height-2}" rx="13"/></clipPath></defs>'
+                 f'<g clip-path="url(#frame)" aria-hidden="true">{content}</g>')
 
 
 def badge(label: str, role: str, style: str, value: str = "") -> tuple[str, int, int]:
-    primary = {"studio": "#1B6552", "terminal": "#20634B", "blueprint": "#2D548D"}[style]
-    compact = role in {"runtime", "version"}
-    height, radius, size, padding, tracking = (20, 3, 11, 7, 0) if compact else (28, 0, 11, 12, 1)
+    primary = {"studio": "#3E51C7", "terminal": "#20634B", "blueprint": "#2D548D"}[style]
+    compact = role in {"license", "runtime", "version"}
+    height, radius, size, padding, tracking = (20, 5, 11, 7, 0) if compact else (32, 7, 13, 13, 0)
     colors = {
         "start": (primary, "#FFFFFF"),
         "docs": ("#394254", "#FFFFFF"),
@@ -331,10 +394,12 @@ def badge(label: str, role: str, style: str, value: str = "") -> tuple[str, int,
         "runtime": ("#315F8A", "#FFFFFF"),
         "version": ("#256451", "#FFFFFF"),
     }
-    panels = [(label if compact else label.upper(), colors[role])]
+    panels = [(label, colors[role])]
     if value:
         panels.append((value, accents[role]))
     spans = [round(2 * padding + size * width(text) + tracking * len(text)) for text, _ in panels]
+    if not compact:
+        spans[0] += 17
     total = sum(spans)
     content = [f'<clipPath id="edge"><rect width="{total}" height="{height}" rx="{radius}"/></clipPath>',
                f'<g clip-path="url(#edge)" font-family="{SYSTEM}" font-size="{size}" '
@@ -342,8 +407,16 @@ def badge(label: str, role: str, style: str, value: str = "") -> tuple[str, int,
     x = 0
     for i, ((text, (bg, fg)), span) in enumerate(zip(panels, spans)):
         content.append(f'<rect x="{x}" width="{span}" height="{height}" fill="{bg}"/>')
-        content.append(f'<text x="{x + span / 2}" y="{14 if compact else 18}" '
+        label_offset = 8 if i == 0 and not compact else 0
+        content.append(f'<text x="{x + span / 2 + label_offset}" y="{14 if compact else 20.5}" '
                        f'font-weight="{650 if i or role == "start" else 500}" fill="{fg}">{escape(text)}</text>')
+        if i == 0 and not compact:
+            icon = {
+                "start": "M1 6h10m-4-4 4 4-4 4",
+                "docs": "M1 1.5h4l1.5 1.5L8 1.5h4v9H8L6.5 12 5 10.5H1zM6.5 3v9",
+            }[role]
+            content.append(f'<path d="{icon}" transform="translate(10 10)" fill="none" stroke="{fg}" '
+                           'stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>')
         x += span
     content.append("</g>")
     alt = f"{label} · {value}" if value else label

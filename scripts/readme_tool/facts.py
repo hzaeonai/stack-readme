@@ -51,6 +51,13 @@ class AgentInstall:
     source: str = ""
 
 
+@dataclass(frozen=True)
+class Proof:
+    path: str
+    alt: str
+    caption: str = ""
+
+
 @dataclass
 class Facts:
     name: Fact
@@ -74,10 +81,20 @@ class Facts:
     languages: tuple[str, ...] = ("zh-CN",)
     flow: bool = False
     visual: str = ""
+    visual_alt: str = ""
+    visual_labels: tuple[str, str] | None = None
+    proof: Proof | None = None
 
 
 def obj(value: object) -> dict:
     return value if isinstance(value, dict) else {}
+
+
+def scene_labels(value: object) -> tuple[str, str] | None:
+    if not isinstance(value, list) or len(value) != 2:
+        return None
+    label, result = (plain(item, 28) for item in value)
+    return (label, result) if label and result else None
 
 
 def manifest(repo: Repo, name: str) -> dict:
@@ -328,6 +345,11 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
     if visual != "" and (not isinstance(visual, str) or visual not in CONCEPTS):
         raise InputError(f"readme.visual 应留空或从 {', '.join(sorted(CONCEPTS))} 中选择。")
     facts.visual = visual
+    facts.visual_alt = plain(config.get("visual_alt"), 200)
+    if "visual_labels" in config:
+        facts.visual_labels = scene_labels(config["visual_labels"])
+        if not facts.visual or facts.visual_labels is None:
+            raise InputError("readme.visual_labels 需要一个插图场景和两条非空标签（输入、结果）。")
     license_text = ""
     for candidate in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "COPYING.md", "COPYING.txt", "UNLICENSE"):
         path = repo.root_file((candidate,))
@@ -348,6 +370,14 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             facts.version = value.removeprefix("v")
     if purpose_only:
         return facts
+    if "proof" in custom:
+        row = obj(custom["proof"])
+        path = row.get("path")
+        alt = plain(row.get("alt"), 200)
+        if (not isinstance(path, str) or PurePosixPath(path).suffix.lower() not in {".png", ".webp", ".jpg", ".jpeg"}
+                or not repo.exists(path) or not repo.readable_file(path) or not alt):
+            raise InputError(f"{METADATA} 的 [proof] 需要已有的仓库内截图（PNG、WebP 或 JPEG）与 alt。")
+        facts.proof = Proof(path, alt, plain(row.get("caption"), 240))
     facts.agent_install = agent_entry(repo, kind, dsh_bundle, custom)
     if "quick_start" in config:
         facts.quick_start = quick_start_text(config["quick_start"])
@@ -432,6 +462,22 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
         return replace(facts, commands=commands)
     translated = obj(facts.translations.get(code))
     updates = {}
+    if facts.visual_alt and not facts.proof:
+        alt = plain(translated.get("visual_alt"), 200)
+        if not alt:
+            return None
+        updates["visual_alt"] = alt
+    if facts.visual_labels and not facts.proof:
+        labels = scene_labels(translated.get("visual_labels"))
+        if labels is None:
+            return None
+        updates["visual_labels"] = labels
+    if facts.proof:
+        proof = obj(translated.get("proof"))
+        alt, caption = plain(proof.get("alt"), 200), plain(proof.get("caption"), 240)
+        if not alt or (facts.proof.caption and not caption):
+            return None
+        updates["proof"] = replace(facts.proof, alt=alt, caption=caption)
     if facts.quick_start:
         if "quick_start" not in translated:
             return None

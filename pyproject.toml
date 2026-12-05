@@ -1,6 +1,6 @@
 [project]
 name = "stack-readme"
-version = "0.2.0"
+version = "0.3.0"
 description = "把本地仓库或 ZIP 变成清楚、可核验的 README，配原创 SVG。"
 requires-python = ">=3.11"
 license = "MIT"

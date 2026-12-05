@@ -116,6 +116,15 @@ class Repo:
         return p is not None and (p.is_dir() or p.is_file())
 
     def read(self, name: str, limit: int = MAX_FILE_BYTES) -> str | None:
+        data = self.read_bytes(name, limit)
+        if data is None:
+            return None
+        try:
+            return data.decode("utf-8")
+        except UnicodeError as e:
+            raise InputError(f"{name} 不是 UTF-8 文本。") from e
+
+    def read_bytes(self, name: str, limit: int) -> bytes | None:
         parts = parts_of(name)
         if excluded(parts):
             return None
@@ -137,10 +146,7 @@ class Repo:
                 data = stream.read(limit + 1)
         if len(data) > limit:
             raise InputError(f"{name} 超出单文件读取上限。")
-        try:
-            return data.decode("utf-8")
-        except UnicodeError as e:
-            raise InputError(f"{name} 不是 UTF-8 文本。") from e
+        return data
 
     def root_file(self, names: tuple[str, ...]) -> str | None:
         for name in names:

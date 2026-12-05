@@ -1,7 +1,7 @@
 <!-- stack-readme:generated -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 20" role="img" aria-labelledby="title description">
 <title id="title">Python · &gt;=3.11</title><desc id="description">Python · &gt;=3.11</desc>
-<clipPath id="edge"><rect width="110" height="20" rx="3"/></clipPath>
+<clipPath id="edge"><rect width="110" height="20" rx="5"/></clipPath>
 <g clip-path="url(#edge)" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" letter-spacing="0" text-anchor="middle">
 <rect x="0" width="57" height="20" fill="#48515C"/>
 <text x="28.5" y="14" font-weight="500" fill="#FFFFFF">Python</text>

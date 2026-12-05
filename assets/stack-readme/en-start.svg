@@ -1,9 +1,10 @@
 <!-- stack-readme:generated -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 28" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 32" role="img" aria-labelledby="title description">
 <title id="title">Quick start</title><desc id="description">Quick start</desc>
-<clipPath id="edge"><rect width="110" height="28" rx="0"/></clipPath>
-<g clip-path="url(#edge)" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" letter-spacing="1" text-anchor="middle">
-<rect x="0" width="110" height="28" fill="#1B6552"/>
-<text x="55.0" y="18" font-weight="650" fill="#FFFFFF">QUICK START</text>
+<clipPath id="edge"><rect width="128" height="32" rx="7"/></clipPath>
+<g clip-path="url(#edge)" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" letter-spacing="0" text-anchor="middle">
+<rect x="0" width="128" height="32" fill="#3E51C7"/>
+<text x="72.0" y="20.5" font-weight="650" fill="#FFFFFF">Quick start</text>
+<path d="M1 6h10m-4-4 4 4-4 4" transform="translate(10 10)" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 </svg>

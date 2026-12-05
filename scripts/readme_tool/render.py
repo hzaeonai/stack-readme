@@ -19,11 +19,13 @@ FLOW = "assets/stack-readme/quick-start.svg"
 MASTHEAD = "<!-- stack-readme:masthead -->"
 START = "<!-- stack-readme:hero:start -->"
 END = "<!-- stack-readme:hero:end -->"
+PROOF = "<!-- stack-readme:proof -->"
 
 
 @dataclass
 class Bundle:
     files: dict[str, str] = field(default_factory=dict)
+    preview_assets: dict[str, bytes] = field(default_factory=dict)
     notices: list[str] = field(default_factory=list)
     readme_name: str | None = None
     editions: set[str] = field(default_factory=set)
@@ -37,12 +39,14 @@ def h(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def picture(copy: Copy) -> str:
+def picture(facts: Facts, *, paths: tuple[str, str] = (HERO, HERO_DARK)) -> str:
+    alt = facts.visual_alt or COPY[facts.language].artwork
+    light, dark = paths
     return (
         '<p align="center">\n'
         '  <picture>\n'
-        f'    <source media="(prefers-color-scheme: dark)" srcset="{HERO_DARK}">\n'
-        f'    <img width="960" src="{HERO}" alt="{h(copy.artwork)}">\n'
+        f'    <source media="(prefers-color-scheme: dark)" srcset="{dark}">\n'
+        f'    <img width="960" src="{light}" alt="{h(alt)}">\n'
         '  </picture>\n</p>'
     )
 
@@ -74,12 +78,12 @@ def masthead(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
         actions.append(badge_img(out, copy.quick, "start", style, code, destination="#quick-start"))
     if facts.links:
         _, path = facts.links[0]
-        actions.append(badge_img(out, copy.docs, "docs", style, code, destination=quote(path, safe="/")))
-    if facts.license_file or facts.license_manifest:
-        actions.append(license_badge(out, facts, style, quote(facts.license_file, safe="/") if facts.license_file else "#license"))
+        actions.append(badge_img(out, facts.links[0][0], "docs", style, code, destination=quote(path, safe="/")))
     if actions:
         lines.append(badge_row(actions))
     statuses = []
+    if facts.license_file or facts.license_manifest:
+        statuses.append(license_badge(out, facts, style, quote(facts.license_file, safe="/") if facts.license_file else "#license"))
     if facts.runtime:
         label, _, value = facts.runtime.value.partition(" ")
         statuses.append(badge_img(out, label, "runtime", style, code, value=value)
@@ -133,12 +137,22 @@ def agent_install_section(facts: Facts) -> str:
     return "\n\n".join((f"### {title}", remote if install.source else local, "```text\n" + "\n".join(drafts) + "\n```"))
 
 
-def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str]) -> str:
+def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
+             artwork: tuple[str, str]) -> str:
     copy = COPY[facts.language]
     quick = [c for c in facts.commands if not c.supporting]
     extra = [c for c in facts.commands if c.supporting]
     has_quick_start = bool(facts.agent_install or facts.quick_start or quick)
-    parts = [masthead(facts, style, out, editions, has_quick_start), f"{START}\n{picture(copy)}\n{END}"]
+    parts = [masthead(facts, style, out, editions, has_quick_start)]
+    if facts.proof:
+        proof = facts.proof
+        image = (f'{PROOF}\n<p align="center"><img src="{quote(proof.path, safe="/")}" '
+                 f'alt="{h(proof.alt)}"></p>')
+        if proof.caption:
+            image += f'\n\n<p align="center"><em>{h(proof.caption)}</em></p>'
+        parts.append(image)
+    else:
+        parts.append(f"{START}\n{picture(facts, paths=artwork)}\n{END}")
     if has_quick_start:
         intro = [f'<a name="quick-start"></a>\n\n## {copy.quick}']
         if facts.agent_install:
@@ -247,18 +261,24 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
     output = Bundle(notices=list(facts.hints))
     quick = [command for command in facts.commands if not command.supporting]
     if mode == "art":
-        output.files[HERO] = (cover(style, kind=facts.kind, concept=facts.visual)
+        output.files[HERO] = (cover(style, kind=facts.kind, concept=facts.visual, labels=facts.visual_labels)
                               if facts.visual else hero(facts, style))
         if facts.visual:
-            output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual)
+            output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual,
+                                            labels=facts.visual_labels)
         if not facts.quick_start and (artwork := flow(quick, style)) is not None:
             output.files[FLOW] = artwork
         return output
-    output.files[HERO] = cover(style, kind=facts.kind, concept=facts.visual)
-    output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual)
+    def add_cover(paths: tuple[str, str], presentation: Facts) -> None:
+        for path, dark in zip(paths, (False, True)):
+            output.files[path] = cover(style, dark, kind=presentation.kind, concept=presentation.visual,
+                                       labels=presentation.visual_labels)
+
     readme = facts.readme or "README.md"
     output.readme_name = readme
     if mode == "beautify":
+        paths = (HERO, HERO_DARK)
+        add_cover(paths, facts)
         copy = COPY[facts.language]
         existing_quick = re.search(r"(?im)^## (Quick Start|快速开始|クイックスタート|빠른 시작|Быстрый старт)\s*$", original)
         actions = []
@@ -270,7 +290,7 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
                 actions.append(license_badge(output, facts, style, quote(facts.license_file, safe="/")))
             elif facts.license_manifest:
                 actions.append(license_badge(output, facts, style, facts.license_manifest))
-        block = picture(copy)
+        block = picture(facts, paths=paths)
         if actions:
             block = badge_row(actions, center=True) + "\n\n" + block
         document, embedded = decorate(original, block)
@@ -279,6 +299,14 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
         output.files[readme] = document
         output.editions.add(readme)
     else:
+        if facts.proof:
+            path = facts.proof.path
+            image = repo.read_bytes(path, 4 * 1024 * 1024)
+            if not image or not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"RIFF")) or (
+                image.startswith(b"RIFF") and image[8:12] != b"WEBP"
+            ):
+                raise InputError("截图文件不是可识别的 PNG、JPEG 或 WebP。")
+            output.preview_assets[path] = image
         versions = {}
         for code in facts.languages:
             localized = localize(facts, code, repo)
@@ -291,9 +319,14 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str) -> B
         editions = {
             code: readme if i == 0 else f"README.{code}.md" for i, code in enumerate(versions)
         }
-        for code, presentation in versions.items():
+        for i, (code, presentation) in enumerate(versions.items()):
             filename = editions[code]
-            output.files[filename] = new_text(presentation, style, output, editions)
+            paths = (HERO, HERO_DARK)
+            if not presentation.proof:
+                if presentation.visual_labels and i:
+                    paths = (f"assets/stack-readme/{code}-hero.svg", f"assets/stack-readme/{code}-hero-dark.svg")
+                add_cover(paths, presentation)
+            output.files[filename] = new_text(presentation, style, output, editions, paths)
         output.editions.update(editions.values())
     for name in sorted(output.editions):
         for warning in check_inline_links(output.files[name], repo, set(output.files)):

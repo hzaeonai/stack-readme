@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -219,6 +220,84 @@ path = "docs/main.md"
         self.run_cli("--apply", source=archive, succeeds=False)
         self.assertEqual(original, archive.read_bytes())
 
+    def test_screenshot_is_the_cover_for_directory_and_zip_and_is_not_rewritten(self):
+        screenshot = "docs/Demo result.png"
+        metadata = """
+[readme]
+summary = "预览报告。"
+quick_start = "打开示例报告。"
+languages = ["en", "ru"]
+[proof]
+path = "docs/Demo result.png"
+alt = "示例报告包含月度总计"
+caption = "生成后打开报告。"
+[locales.en]
+summary = "Preview a report."
+quick_start = "Open the example report."
+[locales.en.proof]
+alt = "The example report shows monthly totals"
+caption = "Open the report after generation."
+[locales.ru]
+summary = "Просмотр отчёта."
+quick_start = "Откройте пример отчёта."
+"""
+        image = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kv3cAAAAASUVORK5CYII="
+        )
+        self.put(screenshot)
+        (self.source / screenshot).write_bytes(image)
+        self.put(".stack-readme.toml", metadata)
+        archive = self.workspace / "upload.zip"
+        with zipfile.ZipFile(archive, "w") as wrapped:
+            for path in (screenshot, ".stack-readme.toml"):
+                wrapped.write(self.source / path, f"snapshot/{path}")
+        for i, target in enumerate((self.source, archive)):
+            out = self.workspace / f"preview-{i}"
+            self.run_cli("--output", str(out), source=target)
+            self.assertEqual((out / screenshot).read_bytes(), image)
+            self.assertFalse((out / HERO).exists())
+            self.assertFalse((out / "README.ru.md").exists())
+            for name, alt in (("README.md", "示例报告包含月度总计"),
+                              ("README.en.md", "The example report shows monthly totals")):
+                readme = (out / name).read_text()
+                self.assertIn(f'src="docs/Demo%20result.png" alt="{alt}"', readme)
+                self.assertLess(readme.index(alt), readme.index('name="quick-start"'))
+        self.assertFalse((self.source / "README.md").exists())
+        self.run_cli("--apply")
+        self.run_cli("--mode", "rewrite", "--apply")
+        self.assertEqual((self.source / screenshot).read_bytes(), image)
+        (self.source / screenshot).write_bytes(b"RIFFxxxxWAVE")
+        self.run_cli("--mode", "rewrite", "--output", str(self.workspace / "invalid"), succeeds=False)
+        self.assertFalse((self.workspace / "invalid").exists())
+
+    def test_translated_visual_labels_use_different_sanitized_art(self):
+        self.put(".stack-readme.toml", """
+[readme]
+summary = "生成页面。"
+visual = "readme"
+visual_labels = ["仓库文件", "GitHub 首页"]
+visual_alt = "一份仓库生成一张首页"
+languages = ["en", "ja"]
+[locales.en]
+summary = "Generate a page."
+visual_labels = ["Files & folders", "GitHub front page"]
+visual_alt = "A repository becomes a front page"
+[locales.ja]
+summary = "ページを生成する。"
+visual_alt = "リポジトリからページへ"
+""")
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        self.assertFalse((out / "README.ja.md").exists())
+        for name, asset, label in (("README.md", "hero.svg", "仓库文件"),
+                                   ("README.en.md", "en-hero.svg", "Files & folders")):
+            readme = (out / name).read_text()
+            for variant in (asset, asset.replace(".svg", "-dark.svg")):
+                self.assertIn(f'assets/stack-readme/{variant}', readme)
+                svg = ET.parse(out / HERO.with_name(variant)).getroot()
+                self.assertIn(label, svg.find("{*}desc").text)
+                self.assertIn(label, [text.text for text in svg.iterfind(".//{*}text")])
+
     def test_invalid_zip_paths_do_not_create_output(self):
         archive = self.workspace / "dirty.zip"
         with zipfile.ZipFile(archive, "w") as file:
@@ -330,8 +409,8 @@ link_paths = ["docs/usage.en.md"]
         self.assertIn("Русский 缺少完整译文", result.stdout)
         self.assertEqual(re.findall(r"```sh\n(.*?)\n```", zh), re.findall(r"```sh\n(.*?)\n```", en))
         license_svg = ET.parse(out / "assets/stack-readme/en-license.svg").getroot()
-        self.assertEqual([n.text for n in license_svg.findall(".//{*}text")], ["LICENSE", "MIT"])
-        self.assertIn('<img height="28"', en)
+        self.assertEqual([n.text for n in license_svg.findall(".//{*}text")], ["License", "MIT"])
+        self.assertIn('src="assets/stack-readme/en-start.svg" alt="Quick start"', en)
         self.assertIn('<img height="20"', en)
 
     def test_beautify_does_not_repeat_generated_actions(self):

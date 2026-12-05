@@ -1,15 +1,15 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>Turn a local repository or ZIP into a GitHub README that looks good and gets readers started.</strong></p>
+<p><strong>Turn a repository or ZIP into a GitHub README that helps readers understand the project and get started.</strong></p>
 <p>
-  <a href="#quick-start"><img height="28" width="110" src="assets/stack-readme/en-start.svg" alt="Quick start"></a>
-  <a href="docs/usage.en.md"><img height="28" width="132" src="assets/stack-readme/en-docs.svg" alt="Documentation"></a>
-  <a href="LICENSE"><img height="28" width="132" src="assets/stack-readme/en-license.svg" alt="License · MIT"></a>
+  <a href="#quick-start"><img height="32" width="128" src="assets/stack-readme/en-start.svg" alt="Quick start"></a>
+  <a href="docs/usage.en.md"><img height="32" width="128" src="assets/stack-readme/en-docs.svg" alt="Usage guide"></a>
 </p>
 <p>
+  <a href="LICENSE"><img height="20" width="99" src="assets/stack-readme/en-license.svg" alt="License · MIT"></a>
   <img height="20" width="110" src="assets/stack-readme/en-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="104" src="assets/stack-readme/en-version.svg" alt="Version · 0.2.0">
+  <img height="20" width="104" src="assets/stack-readme/en-version.svg" alt="Version · 0.3.0">
 </p>
 <p><a href="README.md" hreflang="zh-CN">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></p>
 </div>
@@ -17,8 +17,8 @@
 <!-- stack-readme:hero:start -->
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/hero-dark.svg">
-    <img width="960" src="assets/stack-readme/hero.svg" alt="Project illustration">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/en-hero-dark.svg">
+    <img width="960" src="assets/stack-readme/en-hero.svg" alt="Repository files become a GitHub README with an illustration and a quick start.">
   </picture>
 </p>
 <!-- stack-readme:hero:end -->
@@ -39,28 +39,26 @@ Check the installation instructions against my setup and preserve my existing se
 
 ### Manual installation and usage
 
-**1. Install in Codex** · Requires Git and Python 3.11+.
+You can also install the skill yourself. You'll need Git and Python 3.11+:
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. Generate your first README** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
+### Write your first README
+
+Open the target repository in Codex or attach a ZIP, then ask:
 
 ```text
-$stack-readme Draft a new GitHub README for this repository.
-Explain what it does and how to get started, then add a relevant SVG.
+$stack-readme Write a GitHub README for this project.
+Explain what problem it solves, show me one real example, and illustrate what I get.
 Show me a preview first.
 ```
 
-**What you get** · A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result.
+Already have a README? You can update the cover and navigation while keeping the existing text. Generation needs no extra model API or online service.
 
-## Highlights
-
-- Explain what the project does and show how to launch the app, call the library, or install the skill.
-- Illustrate the project's input and result with SVGs for light and dark themes.
-- Add language links, shortcuts, and the project's actual license. Generation needs no extra model or online service.
+**What you get** · You'll get a README and its artwork to review. When you're happy with the preview, ask Codex to apply it to the target repository.
 
 <a name="license"></a>
 

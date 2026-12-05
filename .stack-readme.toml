@@ -1,31 +1,33 @@
 [readme]
 name = "Stack README"
-summary = "把本地仓库或 ZIP 变成好看、好上手的 GitHub README。"
+summary = "把仓库或 ZIP 变成一份读者看得懂、能照着上手的 GitHub README。"
 kind = "skill"
 visual = "readme"
+visual_labels = ["仓库文件", "GitHub 首页"]
+visual_alt = "仓库中的文件整理成带插图和快速开始的 GitHub README。"
 language = "zh-CN"
 languages = ["en"]
-result = "README 和配套 SVG 的预览。确认后，可以让 Codex 写回本地仓库。"
+result = "拿到可检查的 README 和配图。满意后，让 Codex 把它们写回目标仓库。"
 quick_start = '''
-**1. 安装到 Codex** · 需要 Git 和 Python 3.11+。
+需要 Git 和 Python 3.11+。也可以手动把技能装到 Codex：
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. 生成第一份 README** · 在 Codex 中打开要处理的仓库，或在聊天中附上仓库 ZIP。发送：
+### 生成第一份 README
+
+在 Codex 打开目标仓库，或附上仓库 ZIP，发送：
 
 ```text
-$stack-readme 为这个仓库起草一份新的 GitHub README。
-讲清楚它做什么、怎么上手，配一张符合用途的 SVG。先给预览。
+$stack-readme 给这个项目写一份 GitHub README。
+说明它解决什么问题，用一个真实例子教我上手，配一张能看懂用途的图。
+先给我预览。
 ```
+
+已有 README？也可以只刷新首图和导航，保留正文。生成不需要额外的模型 API 或网络服务。
 '''
-features = [
-    "让读者先看懂仓库做什么，再按实际入口启动应用、调用库或安装技能。",
-    "用贴合项目用途的 SVG 解释输入和结果，支持明暗主题。",
-    "支持语言切换、快捷入口和真实的许可证链接。生成无需接入额外模型或在线服务。",
-]
 
 [[links]]
 label = "使用指南"
@@ -36,28 +38,29 @@ host = "Codex"
 source = "https://github.com/hzaeonai/stack-readme"
 
 [locales.en]
-summary = "Turn a local repository or ZIP into a GitHub README that looks good and gets readers started."
-result = "A preview of the README and its SVGs. Ask Codex to apply it when you're happy with the result."
+summary = "Turn a repository or ZIP into a GitHub README that helps readers understand the project and get started."
+visual_labels = ["Repository files", "GitHub front page"]
+visual_alt = "Repository files become a GitHub README with an illustration and a quick start."
+result = "You'll get a README and its artwork to review. When you're happy with the preview, ask Codex to apply it to the target repository."
 quick_start = '''
-**1. Install in Codex** · Requires Git and Python 3.11+.
+You can also install the skill yourself. You'll need Git and Python 3.11+:
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
 ```
 
-**2. Generate your first README** · Open the target repository in Codex, or attach its ZIP to the chat. Then ask:
+### Write your first README
+
+Open the target repository in Codex or attach a ZIP, then ask:
 
 ```text
-$stack-readme Draft a new GitHub README for this repository.
-Explain what it does and how to get started, then add a relevant SVG.
+$stack-readme Write a GitHub README for this project.
+Explain what problem it solves, show me one real example, and illustrate what I get.
 Show me a preview first.
 ```
+
+Already have a README? You can update the cover and navigation while keeping the existing text. Generation needs no extra model API or online service.
 '''
-features = [
-    "Explain what the project does and show how to launch the app, call the library, or install the skill.",
-    "Illustrate the project's input and result with SVGs for light and dark themes.",
-    "Add language links, shortcuts, and the project's actual license. Generation needs no extra model or online service.",
-]
 link_labels = ["Usage guide"]
 link_paths = ["docs/usage.en.md"]
