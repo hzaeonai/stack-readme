@@ -9,19 +9,20 @@ import zipfile
 from pathlib import Path
 
 from .facts import READMES, collect
-from .render import END, MASTHEAD, PROOF, START, Bundle, compose
+from .render import END, MASTHEAD, MASTHEAD_END, PROOF, START, Bundle, compose
 from .source import InputError, Repo
 from .visuals import GENERATED, STYLES, look
 
 
 def args_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="为本地仓库生成 README 与原创 SVG。只用本地文件。")
+    p = argparse.ArgumentParser(description="为本地仓库生成 Markdown README，按需配图。只用本地文件。")
     p.add_argument("source", nargs="?", default=".", type=Path, help="本地仓库目录或 ZIP")
     p.add_argument("--mode", choices=("auto", "new", "beautify", "rewrite", "art"), default="auto",
                    help="默认有 README 则美化，无 README 则新建")
     p.add_argument("--style", choices=("auto", *STYLES), default="auto", help="SVG 风格")
+    p.add_argument("--illustrate", action="store_true", help="生成 SVG 首图；美化时保留已有首图")
     p.add_argument("--redraw", action="store_true",
-                   help="已有首图时也重绘 SVG；默认只更新文字，不动现有插图")
+                   help="生成 SVG 首图并替换工具管理的旧首图")
     p.add_argument("--name", default="", help="显式指定项目展示名称")
     p.add_argument("--summary", default="", help="说明项目给谁、解决什么问题")
     p.add_argument("--metadata", type=Path, help="用指定的本地 TOML 声明替代仓库内 .stack-readme.toml")
@@ -72,7 +73,8 @@ def plan_apply(repo: Repo, bundle: Bundle, old: str) -> list[tuple[Path, str]]:
                 raise InputError("README 已变化，重新生成后再写回。")
         elif name in bundle.editions:
             if existing is not None and not (existing.startswith(MASTHEAD + "\n") and
-                                             ((START in existing and END in existing) or PROOF in existing)):
+                                             (MASTHEAD_END in existing or
+                                              (START in existing and END in existing) or PROOF in existing)):
                 raise InputError(f"已存在手写语言版本 {name}；请先预览并人工合并。")
         elif existing is not None and not existing.startswith(GENERATED + "\n"):
             raise InputError(f"已存在手写资产 {name}，未覆盖。")
@@ -116,13 +118,9 @@ def run(opt: argparse.Namespace) -> int:
         facts = collect(repo, old, readme, opt.name, opt.summary,
                         purpose_only=mode == "beautify", requested_languages=opt.languages, metadata=metadata)
         style = look(facts.kind, opt.style)
-        bundle = compose(repo, facts, style, mode, old, redraw=opt.redraw)
+        bundle = compose(repo, facts, style, mode, old, illustrate=opt.illustrate, redraw=opt.redraw)
         if opt.apply:
-            embed = not (mode == "beautify" and bundle.files[readme] == old
-                         and "stack-readme:hero:start" not in old)
-            if not embed:
-                bundle.notices.append("仓库未修改。若要保留备选 SVG，使用 --output 导出。")
-            writes = plan_apply(repo, bundle, old) if embed else []
+            writes = plan_apply(repo, bundle, old)
             destination = repo.path
         else:
             destination = preview_root(repo, opt.output)
@@ -132,7 +130,9 @@ def run(opt: argparse.Namespace) -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
             atomic(path, text)
         print(f"{'仓库' if opt.apply else '预览'}：{destination}")
-        print(f"模式：{mode} · 插图：{style}")
+        artwork = f" · 插图：{style}" if any(name.endswith(".svg") for name in
+                                              (*bundle.files, *bundle.preview_assets)) else ""
+        print(f"模式：{mode}{artwork}")
         if writes:
             for path, _ in writes:
                 print(f"  {path.relative_to(destination)}")

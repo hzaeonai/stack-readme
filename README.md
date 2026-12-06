@@ -1,27 +1,16 @@
 <!-- stack-readme:masthead -->
-<div align="center">
-<h1>Stack README</h1>
-<p><strong>把仓库或 ZIP 写成读者能照着上手的 README。适用于 Claude Code、Codex、Cursor、GitHub Copilot、Gemini CLI、OpenCode、Qwen Code、Qoder、TRAE 等支持 Agent Skills 的开发环境。</strong></p>
-<p>
-  <a href="#quick-start"><img height="32" width="95" src="assets/stack-readme/zh-CN-start.svg" alt="快速开始"></a>
-  <a href="docs/agents.md"><img height="32" width="142" src="assets/stack-readme/zh-CN-docs.svg" alt="Agent 兼容列表"></a>
-</p>
-<p>
-  <a href="LICENSE"><img height="20" width="85" src="assets/stack-readme/zh-CN-license.svg" alt="许可证 · MIT"></a>
-  <img height="20" width="110" src="assets/stack-readme/zh-CN-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.5.0">
-</p>
-<p><strong>简体中文</strong> &nbsp;·&nbsp; <a href="README.en.md" hreflang="en">English</a></p>
-</div>
+# Stack README
 
-<!-- stack-readme:hero:start -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/hero-dark.svg">
-    <img width="960" src="assets/stack-readme/hero.svg" alt="仓库中的文件整理成带插图和快速开始的 GitHub README。">
-  </picture>
-</p>
-<!-- stack-readme:hero:end -->
+把仓库或 ZIP 写成读者能照着上手的 README。适用于 Claude Code、Codex、Cursor、GitHub Copilot、Gemini CLI、OpenCode、Qwen Code、Qoder、TRAE 等支持 Agent Skills 的开发环境。
+
+[快速开始](#quick-start) · [Agent 兼容列表](docs/agents.md)
+
+<!-- stack-readme:metadata -->
+版本 · 0.6.0 · [许可证 MIT](LICENSE) · Python &gt;=3.11
+
+**简体中文** · [English](README.en.md)
+
+<!-- stack-readme:masthead:end -->
 
 ## 使用示例
 
@@ -49,9 +38,9 @@ https://github.com/hzaeonai/stack-readme
 请使用 stack-readme 给这个项目写 GitHub README。先给预览：说清它解决什么问题，用一个例子教我上手。
 ```
 
-已有 README？也可以只刷新首图和导航，保留正文。生成不需要额外的模型 API 或网络服务。
+已有 README？可以保留正文与图片，按需要更新版本或另做配图。生成不需要额外的模型 API 或网络服务。
 
-**你会得到** · 拿到可检查的 README 和配图。确认后，让当前 Agent 写回目标仓库。
+**你会得到** · 拿到可检查的 Markdown 预览。确认后，让当前 Agent 写回目标仓库。
 
 ## 使用指南
 

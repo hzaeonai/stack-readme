@@ -1,27 +1,16 @@
 <!-- stack-readme:masthead -->
-<div align="center">
-<h1>Stack README</h1>
-<p><strong>Turn a repository or ZIP into a README readers can follow. For Agent Skills clients including Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Qwen Code, Qoder and TRAE.</strong></p>
-<p>
-  <a href="#quick-start"><img height="32" width="128" src="assets/stack-readme/en-start.svg" alt="Quick start"></a>
-  <a href="docs/agents.en.md"><img height="32" width="183" src="assets/stack-readme/en-docs.svg" alt="Agent compatibility"></a>
-</p>
-<p>
-  <a href="LICENSE"><img height="20" width="99" src="assets/stack-readme/en-license.svg" alt="License · MIT"></a>
-  <img height="20" width="110" src="assets/stack-readme/en-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="104" src="assets/stack-readme/en-version.svg" alt="Version · 0.5.0">
-</p>
-<p><a href="README.md" hreflang="zh-CN">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></p>
-</div>
+# Stack README
 
-<!-- stack-readme:hero:start -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/en-hero-dark.svg">
-    <img width="960" src="assets/stack-readme/en-hero.svg" alt="Repository files become a GitHub README with an illustration and a quick start.">
-  </picture>
-</p>
-<!-- stack-readme:hero:end -->
+Turn a repository or ZIP into a README readers can follow. For Agent Skills clients including Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Qwen Code, Qoder and TRAE.
+
+[Quick start](#quick-start) · [Agent compatibility](docs/agents.en.md)
+
+<!-- stack-readme:metadata -->
+Version · 0.6.0 · [License MIT](LICENSE) · Python &gt;=3.11
+
+[简体中文](README.md) · **English**
+
+<!-- stack-readme:masthead:end -->
 
 ## Usage example
 
@@ -49,9 +38,9 @@ The renderer needs local Python 3.11+. Install the whole skill directory, includ
 Use stack-readme to write a GitHub README for this project. Show me a preview explaining what it solves and one example I can try.
 ```
 
-Already have a README? You can update the cover and navigation while keeping the existing text. Generation needs no extra model API or online service.
+Already have a README? You can keep its text and images, update the version, or request new artwork. Generation needs no extra model API or online service.
 
-**What you get** · You'll get a README and its artwork to review. When you're happy with the preview, ask your agent to apply it to the target repository.
+**What you get** · You'll get a Markdown preview to review. When you're happy with it, ask your agent to apply it to the target repository.
 
 ## Documentation
 
