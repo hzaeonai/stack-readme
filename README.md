@@ -9,7 +9,7 @@
 <p>
   <a href="LICENSE"><img height="20" width="85" src="assets/stack-readme/zh-CN-license.svg" alt="许可证 · MIT"></a>
   <img height="20" width="110" src="assets/stack-readme/zh-CN-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.4.0">
+  <img height="20" width="79" src="assets/stack-readme/zh-CN-version.svg" alt="版本 · 0.5.0">
 </p>
 <p><strong>简体中文</strong> &nbsp;·&nbsp; <a href="README.en.md" hreflang="en">English</a></p>
 </div>
@@ -22,6 +22,10 @@
   </picture>
 </p>
 <!-- stack-readme:hero:end -->
+
+## 使用示例
+
+例如，你要分享一个本地图片转换工具。把仓库交给技能，并指出项目里的样例图。读者在首页就能看到：拿哪张图作输入、运行哪条命令、转换结果在哪里。如果仓库没给出输出位置，README 不会替它编一个。
 
 <a name="quick-start"></a>
 

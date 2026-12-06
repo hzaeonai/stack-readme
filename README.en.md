@@ -9,7 +9,7 @@
 <p>
   <a href="LICENSE"><img height="20" width="99" src="assets/stack-readme/en-license.svg" alt="License · MIT"></a>
   <img height="20" width="110" src="assets/stack-readme/en-runtime.svg" alt="Python · &gt;=3.11">
-  <img height="20" width="104" src="assets/stack-readme/en-version.svg" alt="Version · 0.4.0">
+  <img height="20" width="104" src="assets/stack-readme/en-version.svg" alt="Version · 0.5.0">
 </p>
 <p><a href="README.md" hreflang="zh-CN">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></p>
 </div>
@@ -22,6 +22,10 @@
   </picture>
 </p>
 <!-- stack-readme:hero:end -->
+
+## Usage example
+
+Suppose you want to share a local image converter. Give the skill the repository and point it to a sample image. A reader can then see which image to start with, which command to run, and where to find the converted file. If the repository does not establish the output location, the README should not invent one.
 
 <a name="quick-start"></a>
 

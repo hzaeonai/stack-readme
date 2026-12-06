@@ -65,6 +65,7 @@ class Facts:
     summary: Fact | None = None
     runtime: Fact | None = None
     result: Fact | None = None
+    usage_example: str = ""
     quick_start: str = ""
     license_file: str | None = None
     license_id: str | None = None
@@ -230,9 +231,9 @@ def declared_commands(repo: Repo, values: object) -> list[Command]:
     return commands
 
 
-def quick_start_text(value: object) -> str:
+def markdown_block(field: str, value: object) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > 4000 or "\x00" in value:
-        raise InputError(f"{METADATA} 的 quick_start 应为非空 Markdown 文本（最多 4000 字符）。")
+        raise InputError(f"{METADATA} 的 {field} 应为非空 Markdown 文本（最多 4000 字符）。")
     return value.strip()
 
 
@@ -379,8 +380,9 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             raise InputError(f"{METADATA} 的 [proof] 需要已有的仓库内截图（PNG、WebP 或 JPEG）与 alt。")
         facts.proof = Proof(path, alt, plain(row.get("caption"), 240))
     facts.agent_install = agent_entry(repo, kind, dsh_bundle, custom)
-    if "quick_start" in config:
-        facts.quick_start = quick_start_text(config["quick_start"])
+    for key in ("usage_example", "quick_start"):
+        if key in config:
+            setattr(facts, key, markdown_block(key, config[key]))
     result = plain(config.get("result"), 240)
     facts.result = Fact(result, f"{METADATA}#readme.result") if result else None
     features = config.get("features", [])
@@ -478,10 +480,11 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
         if not alt or (facts.proof.caption and not caption):
             return None
         updates["proof"] = replace(facts.proof, alt=alt, caption=caption)
-    if facts.quick_start:
-        if "quick_start" not in translated:
-            return None
-        updates["quick_start"] = quick_start_text(translated["quick_start"])
+    for key in ("usage_example", "quick_start"):
+        if getattr(facts, key):
+            if key not in translated:
+                return None
+            updates[key] = markdown_block(key, translated[key])
     for field_name in ("summary", "result"):
         original = getattr(facts, field_name)
         value = plain(translated.get(field_name), 240)

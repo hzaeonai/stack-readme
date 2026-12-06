@@ -60,6 +60,7 @@ class ReadmeWorkflow(unittest.TestCase):
         readme = (out / "README.md").read_text()
         self.assertIn("pnpm install --frozen-lockfile", readme)
         self.assertIn("pnpm run dev", readme)
+        self.assertNotIn("## 使用示例", readme)
         self.assertNotIn("让 Agent 安装", readme)
         self.assertIn("Node.js · &gt;=20", readme)
         self.assertNotIn("pnpm run test", readme)
@@ -366,6 +367,34 @@ visual_alt = "リポジトリからページへ"
         self.assertIn("未确认项目用途", call.stdout)
         self.assertEqual((a / "README.md").read_bytes(), (b / "README.md").read_bytes())
         self.assertNotEqual((a / HERO).read_bytes(), (b / HERO).read_bytes())
+
+    def test_example_before_install_and_translated_only_when_available(self):
+        self.put("SKILL.md", "# Compare settings")
+        self.put(".stack-readme.toml", """
+[readme]
+usage_example = "两份配置里只有回调地址不同。"
+languages = ["en", "ja"]
+[locales.en]
+usage_example = "Only the callback URL differs."
+""")
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        for file, heading, body, install in (
+            ("README.md", "使用示例", "只有回调地址不同", "让 Agent 安装"),
+            ("README.en.md", "Usage example", "Only the callback URL differs", "Ask your agent to install"),
+        ):
+            page = (out / file).read_text()
+            positions = [page.index(part) for part in ('href="#quick-start"', f"## {heading}", body,
+                                                       'name="quick-start"', install)]
+            self.assertEqual(positions, sorted(positions))
+        self.assertFalse((out / "README.ja.md").exists())
+        self.assertNotIn('hreflang="ja"', (out / "README.md").read_text())
+        self.put("README.md", "# Existing page\n\nMy original first step.\n")
+        out = self.workspace / "beautified"
+        self.run_cli("--mode", "beautify", "--output", str(out))
+        page = (out / "README.md").read_text()
+        self.assertIn("My original first step", page)
+        self.assertNotIn("只有回调地址不同", page)
 
     def test_languages_share_real_actions_and_skip_untranslated_edition(self):
         self.node_project()

@@ -69,6 +69,8 @@ link_labels = ["Usage guide"]
 
 选择语言时支持简体中文、英语、日语、韩语、俄语，也可用 `--languages zh-CN,en` 指定新建或重写的版本。翻译项目自己的简介、亮点、结果和手写标签；命令始终共用。可用 `link_paths` 指定同一文档的本地译本。缺译文的语言不会出现在导航。
 
+新建或重写时，如果读者需要先看一次用法才知道是否安装，可设置 `readme.usage_example`（Markdown 正文，不含章节标题；翻译用 `locales.<语言>.usage_example`）。它显示在主图和快速开始之间；页首按钮仍直接跳过示例。省略此项就沿用原顺序。`beautify` 保留现有正文，不会插入该段。
+
 若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。
 
 按真实用途选图，例如搜索用 `search`、表格到报告用 `report`、请求到响应用 `service`。`visual_labels` 是图上显示的「输入」和「结果」两个短标签，`visual_alt` 是图片的替代说明。两者都应提供对应译文。仓库已有更有说服力的截图时，声明 `[proof]` 让它替代 SVG 主图：

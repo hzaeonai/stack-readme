@@ -202,6 +202,8 @@ def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
         parts.append(image)
     else:
         parts.append(f"{START}\n{picture(facts, paths=artwork)}\n{END}")
+    if facts.usage_example:
+        parts.append(f"## {copy.example}\n\n{facts.usage_example}")
     if has_quick_start:
         intro = [f'<a name="quick-start"></a>\n\n## {copy.quick}']
         if facts.agent_install:
