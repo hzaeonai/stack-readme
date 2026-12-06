@@ -1,10 +1,10 @@
 <!-- stack-readme:generated -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 32" role="img" aria-labelledby="title description">
-<title id="title">Usage guide</title><desc id="description">Usage guide</desc>
-<clipPath id="edge"><rect width="128" height="32" rx="7"/></clipPath>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 183 32" role="img" aria-labelledby="title description">
+<title id="title">Agent compatibility</title><desc id="description">Agent compatibility</desc>
+<clipPath id="edge"><rect width="183" height="32" rx="7"/></clipPath>
 <g clip-path="url(#edge)" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" letter-spacing="0" text-anchor="middle">
-<rect x="0" width="128" height="32" fill="#394254"/>
-<text x="72.0" y="20.5" font-weight="500" fill="#FFFFFF">Usage guide</text>
+<rect x="0" width="183" height="32" fill="#394254"/>
+<text x="99.5" y="20.5" font-weight="500" fill="#FFFFFF">Agent compatibility</text>
 <path d="M1 1.5h4l1.5 1.5L8 1.5h4v9H8L6.5 12 5 10.5H1zM6.5 3v9" transform="translate(10 10)" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 </svg>

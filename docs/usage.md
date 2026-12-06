@@ -1,6 +1,6 @@
 # 使用 Stack README
 
-日常使用请看 [安装与调用](../README.md#quick-start)。下面是无需打开 Codex、直接批量生成的方式。需要 Python 3.11+；生成不联网。
+日常使用请看 [安装与调用](../README.md#quick-start)。各客户端的安装方式见 [Agent 兼容列表](agents.md)。下面是无需打开 Agent、直接批量生成的方式。需要 Python 3.11+；生成不联网。
 
 ```sh
 # 一个本地仓库
@@ -88,7 +88,7 @@ caption = "A monthly report generated from the sample transactions."
 
 这些字段用于新建与重写。截图按原相对路径复制到预览，写回时引用原图。更多场景见[写作与配图](editorial.md)。
 
-技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 写已核实的宿主名，`source` 写真实 HTTPS 项目地址。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
+技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 仅在安装请求应指定单一宿主时填写，多宿主项目省略，`source` 写真实 HTTPS 项目地址。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
 
 生成的首页先放快捷入口，再用小徽章展示已有的版本和运行环境。徽章都是仓库内的 SVG。许可证优先链接真实文件；只有清单声明时，徽章跳到许可证小节并说明来源。协议类型冲突时不展示缩写。流程图默认关闭，需要时可声明 `readme.flow = true`。
 

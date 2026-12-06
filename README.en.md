@@ -1,10 +1,10 @@
 <!-- stack-readme:masthead -->
 <div align="center">
 <h1>Stack README</h1>
-<p><strong>Turn a repository or ZIP into a GitHub README that helps readers understand the project and get started.</strong></p>
+<p><strong>Turn a repository or ZIP into a README readers can follow. For Agent Skills clients including Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Qwen Code, Qoder and TRAE.</strong></p>
 <p>
   <a href="#quick-start"><img height="32" width="128" src="assets/stack-readme/en-start.svg" alt="Quick start"></a>
-  <a href="docs/usage.en.md"><img height="32" width="128" src="assets/stack-readme/en-docs.svg" alt="Usage guide"></a>
+  <a href="docs/agents.en.md"><img height="32" width="183" src="assets/stack-readme/en-docs.svg" alt="Agent compatibility"></a>
 </p>
 <p>
   <a href="LICENSE"><img height="20" width="99" src="assets/stack-readme/en-license.svg" alt="License · MIT"></a>
@@ -36,33 +36,26 @@ Suppose you want to share a local image converter. Give the skill the repository
 Send this to your agent:
 
 ```text
-Please install this project in Codex: Stack README.
+Please install this project: Stack README.
 https://github.com/hzaeonai/stack-readme
 Check the installation instructions against my setup and preserve my existing settings. Verify it works and show me how to open or invoke it.
 ```
 
 ### Manual installation and usage
 
-You can also install the skill yourself. You'll need Git and Python 3.11+:
-
-```sh
-mkdir -p "$HOME/.agents/skills"
-git clone https://github.com/hzaeonai/stack-readme.git "$HOME/.agents/skills/stack-readme"
-```
-
-### Write your first README
-
-Open the target repository in Codex or attach a ZIP, then ask:
+The renderer needs local Python 3.11+. Install the whole skill directory, including `scripts/`. See the [full agent list and installation paths](docs/agents.en.md), including Qoder CN, TRAE CN and the local DeepSeek Harness setup. Once installed, open your project in your agent and ask:
 
 ```text
-$stack-readme Write a GitHub README for this project.
-Explain what problem it solves, show me one real example, and illustrate what I get.
-Show me a preview first.
+Use stack-readme to write a GitHub README for this project. Show me a preview explaining what it solves and one example I can try.
 ```
 
 Already have a README? You can update the cover and navigation while keeping the existing text. Generation needs no extra model API or online service.
 
-**What you get** · You'll get a README and its artwork to review. When you're happy with the preview, ask Codex to apply it to the target repository.
+**What you get** · You'll get a README and its artwork to review. When you're happy with the preview, ask your agent to apply it to the target repository.
+
+## Documentation
+
+[Agent compatibility](docs/agents.en.md) · [Usage guide](docs/usage.en.md)
 
 <a name="license"></a>
 

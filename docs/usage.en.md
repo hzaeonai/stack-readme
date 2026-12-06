@@ -1,6 +1,6 @@
 # Using Stack README
 
-For everyday use, see [Install and use the skill](../README.en.md#quick-start). For scripting or batch work, run the generator directly with Python 3.11+. It works offline and does not run the target repository's code.
+For client directories see [agent compatibility](agents.en.md). For everyday use, see [Install and use the skill](../README.en.md#quick-start). For scripting or batch work, run the generator directly with Python 3.11+. It works offline and does not run the target repository's code.
 
 ```sh
 python3 scripts/readme.py /path/to/repo.zip
@@ -16,7 +16,7 @@ Use `readme.visual_labels` for two short labels naming the input and result, and
 
 For new or rewritten pages, set `readme.usage_example` to a Markdown example (without a section heading) when readers need to see a result before deciding to install. Translate it in `locales.<language>.usage_example`. It appears before Quick start; the header shortcut still jumps straight to the instructions. Omit it to keep the usual order. `beautify` preserves the existing body.
 
-For installable agent extensions, add an `[agent_install]` table with an optional verified `host` and a real HTTPS `source`. Without a URL, readers are asked to open the project folder or attach a ZIP. Root skills and confirmed DeepSeek Harness bundles get an install prompt automatically. Keep manual steps in `readme.quick_start`.
+For installable agent extensions, add an `[agent_install]` table with an optional `host` (omit it for multi-agent projects) and a real HTTPS `source`. Without a URL, readers are asked to open the project folder or attach a ZIP. Root skills and confirmed DeepSeek Harness bundles get an install prompt automatically. Keep manual steps in `readme.quick_start`.
 
 The generated header uses local SVG badges for shortcuts, version, and runtime. A license badge links directly to the license file, or to a section identifying the manifest declaration when no separate file exists.
 
