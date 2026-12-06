@@ -98,17 +98,43 @@ def first_screen_image(text: str) -> bool:
 
 VERSION_LINE = r"(?P<label>版本|Version|버전|バージョン|Версия) · (?P<value>[0-9](?:[0-9A-Za-z._+-]|\\_)*)"
 LEGACY_VERSION = re.compile(r'<img\b[^>\n]*\bsrc="assets/stack-readme/[^"/]+-version\.svg"[^>\n]*>')
+SHIELDS_VERSION = re.compile(
+    r'<img\b[^>\n]*\bsrc="https://img\.shields\.io/badge/[^"\n]*"[^>\n]*\balt="(?P<label>版本|Version|버전|バージョン|Версия) · (?P<value>[0-9][0-9A-Za-z._+-]*)"[^>\n]*>'
+)
+
+
+def shields_part(text: str) -> str:
+    return quote(text.replace("-", "--").replace("_", "__"), safe="")
+
+
+def shields_badge(label: str, value: str, color: str, *, alt: str, destination: str = "") -> str:
+    if value:
+        spec = f"{shields_part(label)}-{shields_part(value)}-{color}"
+    else:
+        spec = f"{shields_part(label)}-{color}"
+    url = f"https://img.shields.io/badge/{spec}?style=flat-square"
+    img = f'<img src="{url}" alt="{h(alt)}">'
+    return f'<a href="{h(destination)}">{img}</a>' if destination else img
 
 
 def refresh_version(text: str, version: str) -> str:
     """Change only the version in a generated header; never write a badge."""
     if not version or not text.startswith((MASTHEAD + "\n", MASTHEAD + "\r\n")):
         return text
-    legacy = text[len(MASTHEAD):].lstrip("\r\n").startswith('<div align="center">')
-    end = text.find("</div>" if legacy else MASTHEAD_END)
+    end = text.find(MASTHEAD_END)
+    legacy = end < 0
+    if legacy:
+        end = text.find("</div>")
     if end < 0:
         return text
     head = text[:end]
+    shields = SHIELDS_VERSION.search(head)
+    if shields:
+        if shields["value"] != version:
+            label = shields["label"]
+            replacement = shields_badge(label, version, "16a34a", alt=f"{label} · {version}")
+            head = head[:shields.start()] + replacement + head[shields.end():]
+        return head + text[end:]
     if legacy:
         tag = LEGACY_VERSION.search(head)
         match = re.search(VERSION_LINE, tag.group(0)) if tag else None
@@ -125,36 +151,41 @@ def refresh_version(text: str, version: str) -> str:
 
 def masthead(facts: Facts, editions: dict[str, str], has_quick_start: bool) -> str:
     copy = COPY[facts.language]
-    lines = [f"{MASTHEAD}\n# {md(facts.name.value)}"]
+    lines = [f'{MASTHEAD}\n<div align="center">', f"<h1>{h(facts.name.value)}</h1>"]
     if facts.summary:
-        lines.append(md(facts.summary.value))
+        lines.append(f"<p><strong>{h(facts.summary.value)}</strong></p>")
     actions = []
     if has_quick_start:
-        actions.append(f"[{copy.quick}](#quick-start)")
+        actions.append(f'<a href="#quick-start"><strong>{h(copy.quick)}</strong></a>')
     if facts.links:
         label, path = facts.links[0]
-        actions.append(f"[{md(label)}]({quote(path, safe='/')})")
+        actions.append(f'<a href="{h(quote(path, safe="/"))}"><strong>{h(label)}</strong></a>')
     if actions:
-        lines.append(" · ".join(actions))
+        lines.append("<p>" + " &nbsp;·&nbsp; ".join(actions) + "</p>")
     statuses = []
-    if facts.version:
-        statuses.append(f"{copy.version} · {md(facts.version)}")
     if facts.license_file or facts.license_manifest:
         destination = quote(facts.license_file, safe="/") if facts.license_file else "#license"
-        label = f"{copy.license} {md(facts.license_id)}" if facts.license_id else copy.license
-        statuses.append(f"[{label}]({destination})")
+        if facts.license_id:
+            alt = f"{copy.license} · {facts.license_id}"
+            statuses.append(shields_badge(copy.license, facts.license_id, "eab308", alt=alt, destination=destination))
+        else:
+            statuses.append(shields_badge(copy.license, "", "64748b", alt=copy.license, destination=destination))
     if facts.runtime:
-        statuses.append(md(facts.runtime.value))
+        rt_label, _, rt_value = facts.runtime.value.partition(" ")
+        statuses.append(shields_badge(rt_label, rt_value, "3776ab", alt=facts.runtime.value))
+    if facts.version:
+        alt = f"{copy.version} · {facts.version}"
+        statuses.append(shields_badge(copy.version, facts.version, "16a34a", alt=alt))
     if statuses:
-        lines.append(METADATA_LINE + "\n" + " · ".join(statuses))
+        lines.append(METADATA_LINE + "\n<p>\n  " + "\n  ".join(statuses) + "\n</p>")
     if len(editions) > 1:
         links = [
-            f"**{COPY[code].native}**" if code == facts.language else
-            f"[{COPY[code].native}]({quote(path, safe='/')})"
+            f"<strong>{h(COPY[code].native)}</strong>" if code == facts.language else
+            f'<a href="{h(quote(path, safe="/"))}" hreflang="{code}">{h(COPY[code].native)}</a>'
             for code, path in editions.items()
         ]
-        lines.append(" · ".join(links))
-    lines.append(MASTHEAD_END)
+        lines.append("<p>" + " &nbsp;·&nbsp; ".join(links) + "</p>")
+    lines.append(f"</div>\n{MASTHEAD_END}")
     return "\n\n".join(lines)
 
 

@@ -18,6 +18,6 @@ For new or rewritten pages, set `readme.usage_example` to a Markdown example (wi
 
 For installable agent extensions, add an `[agent_install]` table with an optional `host` (omit it for multi-agent projects) and a real HTTPS `source` (or omit `source` to fall back to `plugin.json`'s `repository` or a read-only `origin` remote in `.git/config`, ignoring URLs with credentials or placeholders). Without a URL, readers are asked to open the project folder or attach a ZIP. Root skills, Antigravity `plugin.json` / `plugin/plugin.json` plugins, and confirmed DeepSeek Harness bundles get an install prompt automatically. Keep manual steps in `readme.quick_start`.
 
-The generated header uses plain Markdown links and text for navigation, version, and runtime. The license link points to the license file, or to a section identifying the manifest declaration when no separate file exists.
+The generated header centers the title, summary, navigation links, language switchers, and native-style Shields.io badges for license, runtime (`readme.runtime` or detected `Node.js`/`Python`), and version (without writing local badge SVG files). The license link points to the license file, or to a section identifying the manifest declaration when no separate file exists.
 
 [README](../README.en.md) · [中文使用指南](usage.md)

@@ -1,16 +1,32 @@
 <!-- stack-readme:masthead -->
-# Stack README
+<div align="center">
 
-Turn a repository or ZIP into a README readers can follow. For Agent Skills clients including Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Qwen Code, Qoder and TRAE.
+<h1>Stack README</h1>
 
-[Quick start](#quick-start) · [Agent compatibility](docs/agents.en.md)
+<p><strong>Turn a repository or ZIP into a README readers can follow. For Agent Skills clients including Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Qwen Code, Qoder and TRAE.</strong></p>
+
+<p><a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp; <a href="docs/agents.en.md"><strong>Agent compatibility</strong></a></p>
 
 <!-- stack-readme:metadata -->
-Version · 0.7.0 · [License MIT](LICENSE) · Python &gt;=3.11
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License · MIT"></a>
+  <img src="https://img.shields.io/badge/Python-%3E%3D3.11-3776ab?style=flat-square" alt="Python &gt;=3.11">
+  <img src="https://img.shields.io/badge/Version-0.7.1-16a34a?style=flat-square" alt="Version · 0.7.1">
+</p>
 
-[简体中文](README.md) · **English**
+<p><a href="README.md" hreflang="zh-CN">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></p>
 
+</div>
 <!-- stack-readme:masthead:end -->
+
+<!-- stack-readme:hero:start -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/en-hero-dark.svg">
+    <img width="960" src="assets/stack-readme/en-hero.svg" alt="Repository files become a GitHub README with an illustration and a quick start.">
+  </picture>
+</p>
+<!-- stack-readme:hero:end -->
 
 ## Usage example
 

@@ -493,15 +493,20 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         if not label or not isinstance(path, str) or not repo.exists(path):
             raise InputError(f"{METADATA} 包含无效的本地文档链接。")
         facts.links.append((label, path))
+    explicit_runtime = plain(config.get("runtime"), 80)
+    if explicit_runtime:
+        facts.runtime = Fact(explicit_runtime, f"{METADATA}#readme.runtime")
     if node and py and "commands" not in custom:
         facts.hints.append("检测到多个项目清单，未选择单一启动路径；可声明实际入口。")
     elif node and "commands" not in custom:
         version = plain(obj(node.get("engines")).get("node"), 80)
-        facts.runtime = Fact(f"Node.js {version}", "package.json#engines.node") if version else None
+        if not facts.runtime and version:
+            facts.runtime = Fact(f"Node.js {version}", "package.json#engines.node")
         facts.commands = node_commands(repo, node, facts)
     elif py:
         version = plain(project.get("requires-python"), 80)
-        facts.runtime = Fact(f"Python {version}", "pyproject.toml#project.requires-python") if version else None
+        if not facts.runtime and version:
+            facts.runtime = Fact(f"Python {version}", "pyproject.toml#project.requires-python")
         build = obj(py.get("build-system"))
         if "commands" not in custom and project.get("name") and build.get("build-backend"):
             facts.commands = [Command("在当前 Python 环境安装项目", ("python", "-m", "pip", "install", "."),

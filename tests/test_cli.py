@@ -67,7 +67,9 @@ class ReadmeWorkflow(unittest.TestCase):
         self.assertNotIn("localhost", readme)
         self.assertFalse((self.source / "README.md").exists())
         self.assertIn("未运行目标项目", result.stdout)
-        self.assertIn("# sample &amp; search", readme)
+        self.assertIn("<h1>sample &amp; search</h1>", readme)
+        self.assertIn('<div align="center">', readme)
+        self.assertIn("https://img.shields.io/badge/Node.js-", readme)
         self.assertEqual({p.name for p in out.iterdir()}, {"README.md"})
 
     def test_cover_and_flow_are_independent_opt_ins(self):
@@ -149,7 +151,7 @@ go run . examples/sample.csv > output.html
         out = self.workspace / "preview"
         call = self.run_cli("--metadata", str(metadata), "--output", str(out))
         document = (out / "README.md").read_text()
-        self.assertIn("](#quick-start)", document)
+        self.assertIn('href="#quick-start"', document)
         self.assertIn("go run . examples/sample.csv > output.html", document)
         self.assertIn("[查看示例](docs/example.md)", document)
         self.assertIn("output.html 包含月度总额。", document)
@@ -210,7 +212,7 @@ path = "docs/main.md"
         readme = (out / "README.md").read_text()
         self.assertIn("cd tools && python3 hello.py --help", readme)
         self.assertIn("命令执行后显示结果。", readme)
-        self.assertIn("](docs/main.md)", readme)
+        self.assertIn('href="docs/main.md"', readme)
         self.assertNotIn(".stack-readme.toml", readme)
         (self.source / "tools/hello.py").unlink()
         call = self.run_cli("--output", str(self.workspace / "broken"), succeeds=False)
@@ -402,7 +404,7 @@ usage_example = "Only the callback URL differs."
             ("README.en.md", "Usage example", "Only the callback URL differs", "Ask your agent to install"),
         ):
             page = (out / file).read_text()
-            positions = [page.index(part) for part in ("](#quick-start)", f"## {heading}", body,
+            positions = [page.index(part) for part in ('href="#quick-start"', f"## {heading}", body,
                                                        'name="quick-start"', install)]
             self.assertEqual(positions, sorted(positions))
         self.assertFalse((out / "README.ja.md").exists())
@@ -440,15 +442,15 @@ link_paths = ["docs/usage.en.md"]
         zh = (out / "README.md").read_text()
         en = (out / "README.en.md").read_text()
         for document in (zh, en):
-            self.assertIn("](#quick-start)", document)
+            self.assertIn('href="#quick-start"', document)
             self.assertIn('name="quick-start"', document)
-            self.assertIn("](LICENSE)", document)
+            self.assertIn('href="LICENSE"', document)
             self.assertIn("1.2.3", document)
             self.assertIn("Node.js &gt;=20", document)
-        self.assertIn("](docs/usage.md)", zh)
-        self.assertIn("](docs/usage.en.md)", en)
-        self.assertIn("[English](README.en.md)", zh)
-        self.assertIn("[简体中文](README.md)", en)
+        self.assertIn('href="docs/usage.md"', zh)
+        self.assertIn('href="docs/usage.en.md"', en)
+        self.assertIn('href="README.en.md"', zh)
+        self.assertIn('href="README.md"', en)
         self.assertIn("Filter local files.", en)
         self.assertNotIn("README.ru.md", zh)
         self.assertFalse((out / "README.ru.md").exists())
@@ -464,7 +466,7 @@ link_paths = ["docs/usage.en.md"]
         self.run_cli("--apply")
         result = self.run_cli("--mode", "beautify", "--apply")
         self.assertIn("无文件变动", result.stdout)
-        self.assertEqual((self.source / "README.md").read_text().count("](#quick-start)"), 1)
+        self.assertEqual((self.source / "README.md").read_text().count('href="#quick-start"'), 1)
 
     def test_beautify_reuses_existing_hero_and_writes_no_asset(self):
         self.node_project()
@@ -485,9 +487,13 @@ link_paths = ["docs/usage.en.md"]
         page = self.source / "README.md"
         original = page.read_text()
         self.assertIn("版本 · 1.0.0", original)
+        self.assertIn("https://img.shields.io/badge/", original)
         self.put("package.json", json.dumps({"name": "demo", "version": "2.0.0", "description": "演示。"}))
         self.run_cli("--mode", "beautify", "--apply")
-        self.assertEqual(page.read_text(), original.replace("版本 · 1.0.0", "版本 · 2.0.0"))
+        updated = page.read_text()
+        self.assertIn("版本 · 2.0.0", updated)
+        self.assertIn("-2.0.0-16a34a?style=flat-square", updated)
+        self.assertNotIn("1.0.0", updated)
         self.assertFalse((self.source / "assets").exists())
         badge = "assets/stack-readme/zh-CN-version.svg"
         self.put(badge, "<svg>1.0.0</svg>")
@@ -507,8 +513,10 @@ link_paths = ["docs/usage.en.md"]
         empty = self.workspace / "empty"
         call = self.run_cli("--output", str(empty))
         document = (empty / "README.md").read_text()
-        self.assertNotIn("](LICENSE)", document)
-        self.assertIn("[许可证 Apache-2.0](#license)", document)
+        self.assertNotIn('href="LICENSE"', document)
+        self.assertIn('href="#license"', document)
+        self.assertIn('alt="许可证 · Apache-2.0"', document)
+        self.assertIn("Apache--2.0", document)
         self.assertIn('[`package.json`](package.json)', document)
         self.assertIn("**Apache-2.0**", document)
         self.assertIn("未附独立许可证文件", document)
@@ -518,7 +526,8 @@ link_paths = ["docs/usage.en.md"]
         conflict = self.workspace / "conflict"
         result = self.run_cli("--output", str(conflict))
         cover = (conflict / "README.md").read_text()
-        self.assertIn("[许可证](LICENSE)", cover)
+        self.assertIn('href="LICENSE"', cover)
+        self.assertIn('alt="许可证"', cover)
         self.assertIn("[LICENSE](LICENSE)", cover)
         self.assertIn("不一致", result.stdout)
 
@@ -554,7 +563,7 @@ quick_start = "Enable the plugin in your profile."
         self.assertIn("```text\n请帮我安装这个项目到 DeepSeek Harness", zh)
         self.assertIn("或附上项目 ZIP", zh)
         self.assertIn("已有配置", zh)
-        self.assertIn("](#license)", zh)
+        self.assertIn('href="#license"', zh)
         self.assertNotIn("git clone", zh)
 
     def test_explicit_agent_source_is_included_and_placeholders_are_rejected(self):
@@ -630,9 +639,9 @@ quick_start = "install.sh を実行します。"
         out = self.workspace / "preview"
         self.run_cli("--output", str(out))
         readme = (out / "README.md").read_text()
-        self.assertIn("# demo-agy-plugin", readme)
+        self.assertIn("<h1>demo-agy-plugin</h1>", readme)
         self.assertIn("整理对话标题的个人插件。", readme)
-        self.assertIn("版本 · 0.2.5", readme)
+        self.assertIn('alt="版本 · 0.2.5"', readme)
         self.assertIn("请帮我安装这个项目到 Antigravity：demo-agy-plugin。", readme)
         self.assertIn("\nhttps://github.com/example/demo-agy-plugin\n", readme)
 
@@ -649,6 +658,21 @@ quick_start = "install.sh を実行します。"
         cred_readme = (out_cred / "README.md").read_text()
         self.assertNotIn("secret-token", cred_readme)
         self.assertNotIn("https://github.com/example/private", cred_readme)
+
+    def test_explicit_runtime_and_shields_escaping(self):
+        self.put("plugin/plugin.json", json.dumps({
+            "name": "my-plugin",
+            "version": "0.7.1-rc.1",
+            "description": "支持运行时徽章与转义。",
+        }))
+        self.put(".stack-readme.toml", '[readme]\nruntime = "Python 3.9+"\n')
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        readme = (out / "README.md").read_text()
+        self.assertIn('alt="Python 3.9+"', readme)
+        self.assertIn("https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square", readme)
+        self.assertIn("0.7.1--rc.1-16a34a?style=flat-square", readme)
+        self.assertFalse((out / "assets").exists())
 
 
 if __name__ == "__main__":

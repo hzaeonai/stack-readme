@@ -1,0 +1,41 @@
+<!-- stack-readme:generated -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 364" role="img" aria-labelledby="title description">
+<title id="title">Repository to README</title><desc id="description">Repository files → GitHub front page</desc>
+<rect x=".5" y=".5" width="959" height="363" rx="14" fill="#F4F7FB" stroke="#C3CEE1"/><defs><clipPath id="frame"><rect x="1" y="1" width="958" height="362" rx="13"/></clipPath></defs><g clip-path="url(#frame)" aria-hidden="true">
+<defs><pattern id="scene-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+  <circle cx="10" cy="10" r="1.1" fill="#C3CEE1"/>
+</pattern></defs>
+<rect x="50" y="26" width="860" height="266" rx="8" fill="url(#scene-grid)" opacity=".64"/>
+<path d="M92 179H391M448 179h409" stroke="#C3CEE1" stroke-dasharray="4 8"/>
+<g transform="translate(91 101) rotate(-8 112 62)">
+ <rect x="0" y="0" width="229" height="127" rx="10" fill="#FFFFFF" stroke="#C3CEE1"/>
+ <path d="M19 23h190" stroke="#C3CEE1"/>
+ <path d="M24 45h86" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M24 61h133" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M24 77h100" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M24 93h62" stroke="#465773" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g transform="translate(135 113) rotate(6 106 68)">
+ <rect x="0" y="0" width="237" height="128" rx="10" fill="#FFFFFF" stroke="#C3CEE1"/>
+ <path d="M20 38l-9 8 9 8m20-16 9 8-9 8m-8-21-6 26" fill="none" stroke="#465BDD" stroke-width="3"/>
+ <path d="M64 41h139" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M64 55h99" stroke="#465773" stroke-width="4" stroke-linecap="round"/> <path d="M18 80h142" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M18 94h182" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M18 108h105" stroke="#465773" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g transform="translate(447 155)" fill="#465BDD">
+ <path d="M0 14h53l-13-13h10l21 18-21 18H40l13-13H0Z"/>
+ <circle cx="-20" cy="19" r="4"/><circle cx="-36" cy="19" r="2.5"/>
+</g>
+<path d="M556 43h285v223H556z" fill="#465BDD" opacity=".12" transform="translate(10 10)"/>
+<rect x="556" y="43" width="285" height="223" rx="7" fill="#FFFFFF" stroke="#C3CEE1"/>
+<path d="M557 78h283" stroke="#C3CEE1"/>
+<circle cx="577" cy="61" r="4" fill="#465BDD"/><circle cx="591" cy="61" r="4" fill="#368AD2"/>
+<text x="820" y="65" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#465773" text-anchor="end">README.md</text>
+<path d="M584 101h8v23h-8zm14 0h105v8H598z" fill="#182239"/>
+<path d="M600 122h153" stroke="#465773" stroke-width="4" stroke-linecap="round"/>
+<rect x="584" y="140" width="230" height="62" rx="5" fill="#465BDD" opacity=".13"/>
+<path d="M602 188l38-34 27 24 23-17 32 27Z" fill="#465BDD"/>
+<circle cx="686" cy="153" r="7" fill="#368AD2"/>
+<path d="M740 157h55m-55 13h39m-39 13h46" stroke="#465BDD" stroke-width="3" stroke-linecap="round"/>
+<path d="M585 224h105" stroke="#465773" stroke-width="4" stroke-linecap="round"/><path d="M585 239h165" stroke="#465773" stroke-width="4" stroke-linecap="round"/>
+
+<path d="M72 310h816" stroke="#C3CEE1"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" fill="#182239"><text x="258" y="345.0" font-size="31" text-anchor="middle" font-weight="650">Repository files</text><text x="702" y="345.0" font-size="31" text-anchor="middle" font-weight="650">GitHub front page</text></g>
+<path d="M468 336h24m-8-8 8 8-8 8" fill="none" stroke="#465BDD" stroke-width="2.5"/>
+</g>
+</svg>
