@@ -81,8 +81,9 @@ class ReadmeWorkflow(unittest.TestCase):
         self.put(".stack-readme.toml", "[readme]\nflow = true\n")
         out = self.workspace / "flow"
         self.run_cli("--output", str(out))
-        self.assertEqual({p.name for p in (out / HERO.parent).iterdir()}, {"quick-start.svg"})
+        self.assertEqual({p.name for p in (out / HERO.parent).iterdir()}, {"quick-start.svg", "quick-start-dark.svg"})
         self.assertEqual(ET.parse(out / FLOW).getroot().find("{*}desc").text, "安装依赖 → 运行项目")
+        self.assertEqual(ET.parse(out / FLOW.with_name("quick-start-dark.svg")).getroot().find("{*}desc").text, "安装依赖 → 运行项目")
 
     def test_conflicting_package_managers_do_not_invent_quick_start(self):
         self.node_project()
@@ -581,6 +582,73 @@ summary = "Purpose"
         self.assertIn("手写语言版本", result.stderr)
         self.assertEqual((self.source / "README.md").read_text(), "# Base project\n")
         self.assertFalse((self.source / HERO).exists())
+
+    def test_flow_steps_works_with_quick_start_and_translations(self):
+        self.put("SKILL.md", "# Title helper\n")
+        self.put(".stack-readme.toml", """
+[readme]
+summary = "自动整理会话标题。"
+flow_steps = ["安装插件", "配置接口", "自动整理"]
+quick_start = "运行 install.sh 后在对话中测试。"
+languages = ["en", "ja"]
+[locales.en]
+summary = "Auto-organize conversation titles."
+flow_steps = ["Install plugin", "Configure API", "Auto rename"]
+quick_start = "Run install.sh and test inside chat."
+[locales.ja]
+summary = "タイトル整理。"
+quick_start = "install.sh を実行します。"
+""")
+        out = self.workspace / "preview"
+        result = self.run_cli("--output", str(out))
+        zh = (out / "README.md").read_text()
+        en = (out / "README.en.md").read_text()
+        self.assertFalse((out / "README.ja.md").exists())
+        self.assertIn("日本語 缺少完整译文", result.stdout)
+        self.assertIn("运行 install.sh 后在对话中测试。", zh)
+        self.assertIn("assets/stack-readme/zh-CN-quick-start.svg", zh)
+        self.assertIn("assets/stack-readme/zh-CN-quick-start-dark.svg", zh)
+        self.assertIn("assets/stack-readme/en-quick-start.svg", en)
+        self.assertIn("assets/stack-readme/en-quick-start-dark.svg", en)
+        for svg_name, expected in (
+            ("zh-CN-quick-start.svg", "安装插件 → 配置接口 → 自动整理"),
+            ("zh-CN-quick-start-dark.svg", "安装插件 → 配置接口 → 自动整理"),
+            ("en-quick-start.svg", "Install plugin → Configure API → Auto rename"),
+            ("en-quick-start-dark.svg", "Install plugin → Configure API → Auto rename"),
+        ):
+            svg = ET.parse(out / HERO.with_name(svg_name)).getroot()
+            self.assertEqual(svg.find("{*}desc").text, expected)
+
+    def test_plugin_json_autodiscovery_sets_antigravity_host_version_and_source(self):
+        self.put("plugin/plugin.json", json.dumps({
+            "name": "demo-agy-plugin",
+            "displayName": "demo-agy-plugin",
+            "version": "0.2.5",
+            "description": "整理对话标题的个人插件。",
+            "repository": "https://github.com/example/demo-agy-plugin.git",
+        }))
+        out = self.workspace / "preview"
+        self.run_cli("--output", str(out))
+        readme = (out / "README.md").read_text()
+        self.assertIn("# demo-agy-plugin", readme)
+        self.assertIn("整理对话标题的个人插件。", readme)
+        self.assertIn("版本 · 0.2.5", readme)
+        self.assertIn("请帮我安装这个项目到 Antigravity：demo-agy-plugin。", readme)
+        self.assertIn("\nhttps://github.com/example/demo-agy-plugin\n", readme)
+
+    def test_git_origin_url_readonly_detection_and_credential_filtering(self):
+        self.put("SKILL.md", "# Skill\n")
+        self.put(".git/config", '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:example/my-skill.git\n')
+        out_ssh = self.workspace / "ssh-preview"
+        self.run_cli("--output", str(out_ssh))
+        self.assertIn("\nhttps://github.com/example/my-skill\n", (out_ssh / "README.md").read_text())
+
+        self.put(".git/config", '[remote "origin"]\n\turl = https://user:secret-token@github.com/example/private.git\n')
+        out_cred = self.workspace / "cred-preview"
+        self.run_cli("--output", str(out_cred))
+        cred_readme = (out_cred / "README.md").read_text()
+        self.assertNotIn("secret-token", cred_readme)
+        self.assertNotIn("https://github.com/example/private", cred_readme)
 
 
 if __name__ == "__main__":

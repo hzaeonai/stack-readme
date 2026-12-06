@@ -6,7 +6,7 @@
 [快速开始](#quick-start) · [Agent 兼容列表](docs/agents.md)
 
 <!-- stack-readme:metadata -->
-版本 · 0.6.0 · [许可证 MIT](LICENSE) · Python &gt;=3.11
+版本 · 0.7.0 · [许可证 MIT](LICENSE) · Python &gt;=3.11
 
 **简体中文** · [English](README.en.md)
 

@@ -180,32 +180,45 @@ def hero(facts: Facts, style: str) -> str:
     return frame(1048, 350, name, desc or f"{name} 的项目首图", content)
 
 
-def flow(steps: list[Command], style: str, caption: str = "首次使用流程") -> str | None:
+THEMES = {
+    "studio": (("#F4F7FB", "#182239", "#465773", "#465BDD", "#FFFFFF", "#C3CEE1", "#368AD2"),
+               ("#111827", "#E9EFFF", "#AFBED8", "#9CAEFF", "#1B2539", "#475674", "#7FCBFF")),
+    "terminal": (("#EEF2EF", "#233631", "#4A655A", "#17694E", "#F8FCF9", "#AAC2B7", "#F4B660"),
+                 ("#111F23", "#E7F6EE", "#A8C3B7", "#88E7BC", "#233439", "#4D6B69", "#F4BF79")),
+    "blueprint": (("#EBF1FA", "#1E3657", "#486182", "#2A5E9D", "#F8FBFF", "#B1C3DC", "#EFAE71"),
+                  ("#142138", "#E7F0FF", "#ADBFDD", "#92BDFE", "#22344F", "#4A6489", "#F4B982")),
+}
+
+
+def flow(steps: list[Command] | tuple[str, ...] | list[str], style: str, caption: str = "首次使用流程",
+         *, dark: bool = False) -> str | None:
     if not 2 <= len(steps) <= 3:
         return None
-    labels = [wrap(step.label, 9.5, 2) for step in steps]
+    raw_labels = [step.label if isinstance(step, Command) else str(step) for step in steps]
+    budget = 12.2 if len(steps) == 2 else 8.8
+    labels = [wrap(label, budget, 2) for label in raw_labels]
     if any(not lines or lines[-1].endswith("…") for lines in labels):
         return None
-    p = STYLES[style]
+    bg, ink, _, accent, paper, edge, _ = THEMES[style][dark]
     left, gap, card = (53, 70, 355) if len(steps) == 2 else (38, 45, 250)
     total = 900 if len(steps) == 2 else 916
-    content = [f'<rect x="1" y="1" width="{total-2}" height="180" rx="15" fill="{p.bg}" stroke="{p.line}"/>']
+    content = [f'<rect x="1" y="1" width="{total-2}" height="180" rx="15" fill="{bg}" stroke="{edge}"/>']
     for i, lines in enumerate(labels):
         x = left + (card + gap) * i
         if i:
             a, b = x - gap + 9, x - 10
             content.append(f'<path d="M{a} 87H{b}m-7-7 7 7-7 7" fill="none" '
-                           f'stroke="{p.ink}" stroke-width="2.5" stroke-linecap="round"/>')
-        content.append(f'<rect x="{x}" y="24" width="{card}" height="134" rx="9" '
-                       f'fill="{p.bg}" stroke="{p.line}" stroke-width="2"/>'
-                       f'<rect x="{x+20}" y="42" width="45" height="25" rx="3" fill="{p.panel}"/>'
-                       f'<text x="{x+27}" y="62" font-family="{MONO}" font-size="17" '
-                       f'fill="{p.bg if style == "studio" else p.ink}" font-weight="700">0{i+1}</text>')
+                           f'stroke="{accent}" stroke-width="2.5" stroke-linecap="round"/>')
+        content.append(f'<rect x="{x}" y="24" width="{card}" height="134" rx="10" '
+                       f'fill="{paper}" stroke="{edge}" stroke-width="1.5"/>'
+                       f'<rect x="{x+20}" y="40" width="44" height="24" rx="4" fill="{accent}"/>'
+                       f'<text x="{x+42}" y="57" text-anchor="middle" font-family="{MONO}" font-size="15" '
+                       f'fill="{paper}" font-weight="700">0{i+1}</text>')
         for j, line in enumerate(lines):
-            content.append(f'<text x="{x+20}" y="{102+j*33}" font-family="{SYSTEM}" '
-                           f'font-size="30" font-weight="700" fill="{p.ink}">{escape(line)}</text>')
-        content.append(f'<path d="M{x+20} 146h54" stroke="{p.accent}" stroke-width="3"/>')
-    return frame(total, 182, caption, " → ".join(step.label for step in steps), "\n".join(content))
+            content.append(f'<text x="{x+20}" y="{100+j*31}" font-family="{SYSTEM}" '
+                           f'font-size="24" font-weight="700" fill="{ink}">{escape(line)}</text>')
+        content.append(f'<path d="M{x+20} 146h54" stroke="{accent}" stroke-width="3" stroke-linecap="round"/>')
+    return frame(total, 182, caption, " → ".join(raw_labels), "\n".join(content))
 
 
 # Title, accessibility description, and distinct composition per purpose.
@@ -221,15 +234,7 @@ SCENES = {
 
 def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str = "",
           labels: tuple[str, str] | None = None) -> str:
-    palettes = {
-        "studio": (("#F4F7FB", "#182239", "#465773", "#465BDD", "#FFFFFF", "#C3CEE1", "#368AD2"),
-                   ("#111827", "#E9EFFF", "#AFBED8", "#9CAEFF", "#1B2539", "#475674", "#7FCBFF")),
-        "terminal": (("#EEF2EF", "#233631", "#4A655A", "#17694E", "#F8FCF9", "#AAC2B7", "#F4B660"),
-                     ("#111F23", "#E7F6EE", "#A8C3B7", "#88E7BC", "#233439", "#4D6B69", "#F4BF79")),
-        "blueprint": (("#EBF1FA", "#1E3657", "#486182", "#2A5E9D", "#F8FBFF", "#B1C3DC", "#EFAE71"),
-                      ("#142138", "#E7F0FF", "#ADBFDD", "#92BDFE", "#22344F", "#4A6489", "#F4B982")),
-    }
-    bg, ink, muted, accent, paper, edge, spark = palettes[style][dark]
+    bg, ink, muted, accent, paper, edge, spark = THEMES[style][dark]
 
     def rules(x: int, y: int, lengths: tuple[int, ...], gap: int, *, color: str = muted) -> str:
         return "".join(f'<path d="M{x} {y+i*gap}h{length}" stroke="{color}" stroke-width="4" '

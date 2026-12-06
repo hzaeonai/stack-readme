@@ -34,7 +34,7 @@ python3 scripts/readme.py /path/to/repo --mode rewrite --apply
 
 ## 仓库声明
 
-Node 项目优先读取 `package.json` 和锁文件；Python 项目读取 `pyproject.toml`。其它项目可由技能阅读仓库证据并整理用途、首次使用步骤和结果。维护者也可以把信息写到目标根目录的 `.stack-readme.toml`；处理 ZIP 或不想改动目标时，可用 `--metadata /path/to/readme.toml` 指定外部声明文件。该文件会替代仓库内声明，链接和命令的相对路径仍从目标仓库根目录查找。
+Node 项目优先读取 `package.json` 和锁文件；Python 项目读取 `pyproject.toml`；Antigravity 插件会自动读取 `plugin.json`（或 `plugin/plugin.json`）中的展示名、简介、版本、仓库地址，并在本机仓库时只读解析 `.git/config` 中的 `origin` 远端 HTTPS 地址作为 `[agent_install].source` 候选（含凭据、查询串或占位符的远端会自动忽略）。其它项目可由技能阅读仓库证据并整理用途、首次使用步骤和结果。维护者也可以把信息写到目标根目录的 `.stack-readme.toml`；处理 ZIP 或不想改动目标时，可用 `--metadata /path/to/readme.toml` 指定外部声明文件。该文件会替代仓库内声明，链接和命令的相对路径仍从目标仓库根目录查找。
 
 ```toml
 [readme]
@@ -68,7 +68,7 @@ link_labels = ["Usage guide"]
 
 若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。
 
-需要 SVG 首图时，加 `--illustrate`，或在新建与重写时设置 `readme.visual` 为 `readme`、`search`、`report`、`service`、`automation`、`transform` 中符合用途的一项。可用 `readme.visual_labels` 标出「输入」和「结果」，以 `readme.visual_alt` 描述图片，并为其他语言提供对应译文。`readme.flow = true` 可单独生成流程图。仓库已有合适的真实截图时，声明 `[proof]`，优先用截图：
+需要 SVG 首图时，加 `--illustrate`，或在新建与重写时设置 `readme.visual` 为 `readme`、`search`、`report`、`service`、`automation`、`transform` 中符合用途的一项。可用 `readme.visual_labels` 标出「输入」和「结果」，以 `readme.visual_alt` 描述图片，并为其他语言提供对应译文。`readme.flow_steps = ["步骤一", "步骤二", "步骤三"]`（2～3 条）可在保留 `readme.quick_start` 的同时生成明暗双版流程 SVG（多语言在 `locales.<语言>.flow_steps` 翻译）；或设 `readme.flow = true` 根据 2～3 条核心命令生成明暗双版流程图。仓库已有合适的真实截图时，声明 `[proof]`，优先用截图：
 
 ```toml
 [proof]
@@ -83,7 +83,7 @@ caption = "A monthly report generated from the sample transactions."
 
 这些字段用于新建与重写。截图按原相对路径复制到预览，写回时引用原图。更多场景见[写作与配图](editorial.md)。
 
-技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 仅在安装请求应指定单一宿主时填写，多宿主项目省略，`source` 写真实 HTTPS 项目地址。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
+技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 仅在安装请求应指定单一宿主时填写，多宿主项目省略，`source` 写真实 HTTPS 项目地址（未填时会自动回退到插件清单的 `repository` 或只读探测到的本地 `.git/config` `origin` 地址）。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md`、Antigravity `plugin.json` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
 
 首页的导航、版本和运行环境使用普通文本或链接。许可证优先链接真实文件；只有清单声明时，链接到许可证小节并说明来源。协议类型冲突时不展示缩写。
 

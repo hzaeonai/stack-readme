@@ -6,7 +6,7 @@ Turn a repository or ZIP into a README readers can follow. For Agent Skills clie
 [Quick start](#quick-start) · [Agent compatibility](docs/agents.en.md)
 
 <!-- stack-readme:metadata -->
-Version · 0.6.0 · [License MIT](LICENSE) · Python &gt;=3.11
+Version · 0.7.0 · [License MIT](LICENSE) · Python &gt;=3.11
 
 [简体中文](README.md) · **English**
 

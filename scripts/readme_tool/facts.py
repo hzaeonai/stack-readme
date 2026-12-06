@@ -81,6 +81,7 @@ class Facts:
     translations: dict = field(default_factory=dict)
     languages: tuple[str, ...] = ("zh-CN",)
     flow: bool = False
+    flow_steps: tuple[str, ...] = ()
     visual: str = ""
     visual_alt: str = ""
     visual_labels: tuple[str, str] | None = None
@@ -96,6 +97,71 @@ def scene_labels(value: object) -> tuple[str, str] | None:
         return None
     label, result = (plain(item, 28) for item in value)
     return (label, result) if label and result else None
+
+
+def parse_flow_steps(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list) or not 2 <= len(value) <= 3:
+        raise InputError(f"{METADATA} 的 flow_steps 应包含 2～3 条非空步骤文本。")
+    steps = [plain(item, 48) for item in value]
+    if any(not step for step in steps):
+        raise InputError(f"{METADATA} 的 flow_steps 每条步骤均不能为空。")
+    return tuple(steps)
+
+
+def normalize_https_repo_url(raw: str) -> str:
+    candidate = raw.strip()
+    if not candidate:
+        return ""
+    if candidate.startswith("git+https://"):
+        candidate = candidate[4:]
+    elif candidate.startswith("ssh://"):
+        parsed = urlsplit(candidate)
+        if parsed.hostname and parsed.path.strip("/"):
+            candidate = f"https://{parsed.hostname}/{parsed.path.lstrip('/')}"
+        else:
+            return ""
+    elif not candidate.startswith(("https://", "http://")) and re.fullmatch(
+        r"(?:[A-Za-z0-9_.-]+@)?[A-Za-z0-9.-]+:(?!//)[A-Za-z0-9._/-]+", candidate
+    ):
+        host_part, path_part = candidate.split(":", 1)
+        host = host_part.split("@", 1)[-1]
+        candidate = f"https://{host}/{path_part.lstrip('/')}"
+    if candidate.endswith(".git"):
+        candidate = candidate[:-4]
+    candidate = candidate.rstrip("/")
+    url = urlsplit(candidate)
+    if (
+        url.scheme != "https" or not url.hostname or not url.path.strip("/")
+        or url.username is not None or url.password is not None or url.query or url.fragment
+        or len(candidate) > 300 or not re.fullmatch(r"https://[A-Za-z0-9._:/~%+-]+", candidate)
+    ):
+        return ""
+    return candidate
+
+
+def git_origin_url(repo: Repo) -> str:
+    if repo.archive is not None:
+        return ""
+    cfg = repo.path / ".git" / "config"
+    try:
+        if cfg.is_symlink() or not cfg.is_file() or cfg.stat().st_size > 65536:
+            return ""
+        text = cfg.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    in_origin = False
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            in_origin = line.lower() == '[remote "origin"]'
+            continue
+        if in_origin:
+            match = re.match(r"url\s*=\s*(.+)$", line, re.IGNORECASE)
+            if match:
+                return normalize_https_repo_url(match.group(1))
+    return ""
 
 
 def manifest(repo: Repo, name: str) -> dict:
@@ -237,30 +303,38 @@ def markdown_block(field: str, value: object) -> str:
     return value.strip()
 
 
-def agent_entry(repo: Repo, kind: str, dsh: bool, config: dict) -> AgentInstall | None:
+def agent_entry(
+    repo: Repo,
+    kind: str,
+    dsh: bool,
+    config: dict,
+    *,
+    has_plugin: bool = False,
+    fallback_source: str = "",
+) -> AgentInstall | None:
     if "agent_install" not in config:
         if dsh:
-            return AgentInstall("DeepSeek Harness")
+            return AgentInstall("DeepSeek Harness", fallback_source)
+        if has_plugin:
+            return AgentInstall("Antigravity", fallback_source)
         if kind == "skill" and repo.readable_file("SKILL.md"):
-            return AgentInstall()
+            return AgentInstall("", fallback_source)
         return None
     setting = config["agent_install"]
     if setting is False:
         return None
     if not isinstance(setting, dict) or not setting.keys() <= {"host", "source"}:
         raise InputError(f"{METADATA} 的 agent_install 应为表格或 false。")
-    host = plain(setting.get("host"), 80) or ("DeepSeek Harness" if dsh else "")
-    source = setting.get("source", "")
-    try:
-        if not isinstance(source, str):
-            raise ValueError
-        url = urlsplit(source)
-        if source and (url.scheme != "https" or not url.hostname or not url.path.strip("/")
-                       or url.username is not None or url.password is not None or url.query or url.fragment
-                       or len(source) > 300 or not re.fullmatch(r"https://[A-Za-z0-9._:/~%+-]+", source)):
-            raise ValueError
-    except ValueError as error:
-        raise InputError(f"{METADATA} 的 agent_install.source 应为真实的 HTTPS 项目地址。") from error
+    host = plain(setting.get("host"), 80) or ("DeepSeek Harness" if dsh else ("Antigravity" if has_plugin else ""))
+    raw_source = setting.get("source", "")
+    if not isinstance(raw_source, str):
+        raise InputError(f"{METADATA} 的 agent_install.source 应为真实的 HTTPS 项目地址。")
+    if raw_source:
+        source = normalize_https_repo_url(raw_source) if raw_source.startswith("https://") else ""
+        if not source:
+            raise InputError(f"{METADATA} 的 agent_install.source 应为真实的 HTTPS 项目地址。")
+    else:
+        source = fallback_source
     return AgentInstall(host, source)
 
 
@@ -270,7 +344,7 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
     config = obj(custom.get("readme"))
     # Decoration may still use a title/description from manifests, but does not
     # let broken optional project metadata prevent a presentation-only edit.
-    node, py = {}, {}
+    node, py, plugin_data, plugin_path = {}, {}, {}, ""
     notes = []
     for filename in ("package.json", "pyproject.toml"):
         try:
@@ -283,6 +357,15 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             node = data
         else:
             py = data
+    for candidate in ("plugin.json", "plugin/plugin.json"):
+        if repo.readable_file(candidate):
+            try:
+                plugin_data = manifest(repo, candidate)
+                plugin_path = candidate
+                break
+            except InputError as error:
+                if not purpose_only:
+                    notes.append(str(error))
     project = obj(py.get("project"))
     patch = obj(obj(node.get("dsh")).get("bundle")).get("patch")
     dsh_bundle = False
@@ -297,6 +380,8 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             (plain(name, 90), "用户输入"),
             (plain(config.get("name"), 90), f"{METADATA}#readme.name"),
             (heading_name, readme or "README"),
+            (plain(plugin_data.get("displayName"), 90), f"{plugin_path}#displayName"),
+            (plain(plugin_data.get("name"), 90), f"{plugin_path}#name"),
             (plain(node.get("name"), 90), "package.json#name"),
             (plain(project.get("name"), 90), "pyproject.toml#project.name"),
             (plain(repo.path.stem if repo.archive is not None else repo.path.name, 90) or "Project",
@@ -307,6 +392,7 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         (Fact(value, ref) for value, ref in [
             (plain(summary, 240), "用户输入"),
             (plain(config.get("summary"), 240), f"{METADATA}#readme.summary"),
+            (plain(plugin_data.get("description"), 240), f"{plugin_path}#description"),
             (plain(node.get("description"), 240), "package.json#description"),
             (plain(project.get("description"), 240), "pyproject.toml#project.description"),
         ] if value),
@@ -316,7 +402,7 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
     if kind and kind not in KINDS:
         raise InputError(f"{METADATA} 的 kind 仅支持 {', '.join(sorted(KINDS))}。")
     if not kind:
-        if dsh_bundle:
+        if dsh_bundle or plugin_path:
             kind = "plugin"
         elif repo.readable_file("SKILL.md"):
             kind = "skill"
@@ -342,6 +428,8 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
     if not isinstance(config.get("flow", False), bool):
         raise InputError("readme.flow 应为 true 或 false。")
     facts.flow = config.get("flow", False)
+    if "flow_steps" in config:
+        facts.flow_steps = parse_flow_steps(config["flow_steps"])
     visual = config.get("visual", "")
     if visual != "" and (not isinstance(visual, str) or visual not in CONCEPTS):
         raise InputError(f"readme.visual 应留空或从 {', '.join(sorted(CONCEPTS))} 中选择。")
@@ -364,7 +452,7 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
             facts.license_file = path
             break
     collect_license(facts, license_text, node, project)
-    versions = {plain(obj.get("version"), 32) for obj in (node, project)} - {""}
+    versions = {plain(d.get("version"), 32) for d in (node, project, plugin_data)} - {""}
     if len(versions) == 1:
         value = versions.pop()
         if re.fullmatch(r"(?:v)?\d[\w.+-]*", value, re.ASCII):
@@ -379,7 +467,14 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
                 or not repo.exists(path) or not repo.readable_file(path) or not alt):
             raise InputError(f"{METADATA} 的 [proof] 需要已有的仓库内截图（PNG、WebP 或 JPEG）与 alt。")
         facts.proof = Proof(path, alt, plain(row.get("caption"), 240))
-    facts.agent_install = agent_entry(repo, kind, dsh_bundle, custom)
+    raw_plugin_repo = plugin_data.get("repository")
+    if isinstance(raw_plugin_repo, dict):
+        raw_plugin_repo = raw_plugin_repo.get("url")
+    plugin_repo_url = normalize_https_repo_url(raw_plugin_repo) if isinstance(raw_plugin_repo, str) else ""
+    fallback_source = plugin_repo_url or git_origin_url(repo)
+    facts.agent_install = agent_entry(
+        repo, kind, dsh_bundle, custom, has_plugin=bool(plugin_path), fallback_source=fallback_source
+    )
     for key in ("usage_example", "quick_start"):
         if key in config:
             setattr(facts, key, markdown_block(key, config[key]))
@@ -485,6 +580,14 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
             if key not in translated:
                 return None
             updates[key] = markdown_block(key, translated[key])
+    if facts.flow_steps:
+        raw_steps = translated.get("flow_steps")
+        if not isinstance(raw_steps, list) or len(raw_steps) != len(facts.flow_steps):
+            return None
+        translated_steps = tuple(plain(item, 48) for item in raw_steps)
+        if any(not step for step in translated_steps):
+            return None
+        updates["flow_steps"] = translated_steps
     for field_name in ("summary", "result"):
         original = getattr(facts, field_name)
         value = plain(translated.get(field_name), 240)

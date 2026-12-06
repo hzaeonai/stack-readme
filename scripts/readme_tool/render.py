@@ -16,6 +16,7 @@ from .visuals import cover, flow, hero
 HERO = "assets/stack-readme/hero.svg"
 HERO_DARK = "assets/stack-readme/hero-dark.svg"
 FLOW = "assets/stack-readme/quick-start.svg"
+FLOW_DARK = "assets/stack-readme/quick-start-dark.svg"
 MASTHEAD = "<!-- stack-readme:masthead -->"
 MASTHEAD_END = "<!-- stack-readme:masthead:end -->"
 METADATA_LINE = "<!-- stack-readme:metadata -->"
@@ -43,14 +44,38 @@ def h(text: str) -> str:
 
 def picture(facts: Facts, *, paths: tuple[str, str] = (HERO, HERO_DARK)) -> str:
     alt = facts.visual_alt or COPY[facts.language].artwork
+    return picture_html(alt, paths, width=960)
+
+
+def picture_html(alt: str, paths: tuple[str, str], *, width: int) -> str:
     light, dark = paths
     return (
         '<p align="center">\n'
         '  <picture>\n'
         f'    <source media="(prefers-color-scheme: dark)" srcset="{dark}">\n'
-        f'    <img width="960" src="{light}" alt="{h(alt)}">\n'
+        f'    <img width="{width}" src="{light}" alt="{h(alt)}">\n'
         '  </picture>\n</p>'
     )
+
+
+def resolve_flow_items(facts: Facts, quick: list[Command]) -> list[Command] | tuple[str, ...] | None:
+    if facts.flow_steps:
+        return facts.flow_steps
+    if facts.flow and not facts.quick_start and 2 <= len(quick) <= 3:
+        return quick
+    return None
+
+
+def add_flow_pair(out: Bundle, items: list[Command] | tuple[str, ...], style: str,
+                  caption: str, paths: tuple[str, str]) -> str | None:
+    light = flow(items, style, caption, dark=False)
+    dark = flow(items, style, caption, dark=True)
+    if light is None or dark is None:
+        return None
+    out.files[paths[0]] = light
+    out.files[paths[1]] = dark
+    labels = [item.label if isinstance(item, Command) else item for item in items]
+    return picture_html(" → ".join(labels), paths, width=916)
 
 
 def hero_paths(text: str) -> tuple[str, str] | None:
@@ -166,7 +191,8 @@ def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
     copy = COPY[facts.language]
     quick = [c for c in facts.commands if not c.supporting]
     extra = [c for c in facts.commands if c.supporting]
-    has_quick_start = bool(facts.agent_install or facts.quick_start or quick)
+    flow_items = resolve_flow_items(facts, quick)
+    has_quick_start = bool(facts.agent_install or facts.quick_start or quick or flow_items)
     parts = [masthead(facts, editions, has_quick_start)]
     if facts.proof:
         proof = facts.proof
@@ -180,6 +206,14 @@ def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
         parts.append(f"## {copy.example}\n\n{facts.usage_example}")
     if has_quick_start:
         intro = [f'<a name="quick-start"></a>\n\n## {copy.quick}']
+        if flow_items:
+            flow_paths = (
+                (FLOW, FLOW_DARK) if len(editions) == 1
+                else (f"assets/stack-readme/{facts.language}-quick-start.svg",
+                      f"assets/stack-readme/{facts.language}-quick-start-dark.svg")
+            )
+            if (flow_block := add_flow_pair(out, flow_items, style, copy.quick, flow_paths)) is not None:
+                intro.append(flow_block)
         if facts.agent_install:
             intro.append(agent_install_section(facts))
             if facts.quick_start or quick:
@@ -187,11 +221,6 @@ def new_text(facts: Facts, style: str, out: Bundle, editions: dict[str, str],
         if facts.quick_start:
             intro.append(facts.quick_start)
         elif quick:
-            flow_file = FLOW if len(editions) == 1 else f"assets/stack-readme/{facts.language}-quick-start.svg"
-            if facts.flow and (diagram := flow(quick, style, copy.quick)):
-                out.files[flow_file] = diagram
-                caption = " → ".join(md(c.label) for c in quick)
-                intro.append(f"![{caption}]({flow_file})")
             intro.append(copy.root + ("。" if facts.language in {"zh-CN", "ja"} else "."))
             intro.append(command_section(quick, copy, minimal=len(quick) == 1))
         if facts.result:
@@ -292,8 +321,9 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
         if facts.visual:
             output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual,
                                             labels=facts.visual_labels)
-        if facts.flow and not facts.quick_start and (artwork := flow(quick, style)) is not None:
-            output.files[FLOW] = artwork
+        flow_items = resolve_flow_items(facts, quick)
+        if flow_items:
+            add_flow_pair(output, flow_items, style, COPY[facts.language].quick, (FLOW, FLOW_DARK))
         return output
     def add_cover(paths: tuple[str, str], presentation: Facts) -> None:
         for path, dark in zip(paths, (False, True)):
