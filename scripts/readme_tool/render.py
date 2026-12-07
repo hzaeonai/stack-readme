@@ -347,11 +347,13 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
     output = Bundle(notices=list(facts.hints))
     quick = [command for command in facts.commands if not command.supporting]
     if mode == "art":
-        output.files[HERO] = (cover(style, kind=facts.kind, concept=facts.visual, labels=facts.visual_labels)
+        output.files[HERO] = (cover(style, kind=facts.kind, concept=facts.visual, labels=facts.visual_labels,
+                                    before=facts.visual_before, after=facts.visual_after)
                               if facts.visual else hero(facts, style))
         if facts.visual:
             output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual,
-                                            labels=facts.visual_labels)
+                                            labels=facts.visual_labels,
+                                            before=facts.visual_before, after=facts.visual_after)
         flow_items = resolve_flow_items(facts, quick)
         if flow_items:
             add_flow_pair(output, flow_items, style, COPY[facts.language].quick, (FLOW, FLOW_DARK))
@@ -359,7 +361,8 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
     def add_cover(paths: tuple[str, str], presentation: Facts) -> None:
         for path, dark in zip(paths, (False, True)):
             output.files[path] = cover(style, dark, kind=presentation.kind, concept=presentation.visual,
-                                       labels=presentation.visual_labels)
+                                       labels=presentation.visual_labels,
+                                       before=presentation.visual_before, after=presentation.visual_after)
 
     readme = facts.readme or "README.md"
     output.readme_name = readme
@@ -404,7 +407,7 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
             paths = None
             if not presentation.proof and (illustrate or redraw or presentation.visual):
                 paths = (HERO, HERO_DARK)
-                if presentation.visual_labels and i:
+                if (presentation.visual_labels or presentation.visual_before) and i:
                     paths = (f"assets/stack-readme/{code}-hero.svg", f"assets/stack-readme/{code}-hero-dark.svg")
                 add_cover(paths, presentation)
             output.files[filename] = new_text(presentation, style, output, editions, paths)

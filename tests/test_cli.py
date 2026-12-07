@@ -675,5 +675,57 @@ quick_start = "install.sh を実行します。"
         self.assertFalse((out / "assets").exists())
 
 
+    def test_compare_visual_and_subtitle_flow_steps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "fastlane"
+            root.mkdir()
+            (root / "install.sh").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+            meta = Path(tmp) / "meta.toml"
+            meta.write_text(
+                '[readme]\n'
+                'name = "demo-fastlane"\n'
+                'summary = "Compare before and after."\n'
+                'kind = "plugin"\n'
+                'visual = "compare"\n'
+                'visual_labels = ["Before", "After"]\n'
+                'visual_before = ["Serial grep", "Repeated reads"]\n'
+                'visual_after = ["Parallel git grep", "Single-pass read"]\n'
+                'flow_steps = ["Install | Run ./install.sh", "Reload | Auto hot-reload"]\n',
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "out"
+            self.run_cli("--mode", "new", "--metadata", str(meta), "--output", str(out), source=root)
+            hero_svg = (out / "assets/stack-readme/hero.svg").read_text(encoding="utf-8")
+            self.assertIn("BEFORE", hero_svg)
+            self.assertIn("AFTER", hero_svg)
+            self.assertIn("Serial grep", hero_svg)
+            self.assertIn("Parallel git grep", hero_svg)
+            flow_svg = (out / "assets/stack-readme/quick-start.svg").read_text(encoding="utf-8")
+            self.assertIn("Install", flow_svg)
+            self.assertIn("Run ./install.sh", flow_svg)
+
+    def test_accelerate_minimal_hero_scene(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "fastlane"
+            root.mkdir()
+            meta = Path(tmp) / "meta.toml"
+            meta.write_text(
+                '[readme]\n'
+                'name = "demo-accelerate"\n'
+                'summary = "Minimal fastlane hero."\n'
+                'kind = "plugin"\n'
+                'visual = "accelerate"\n',
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "out"
+            self.run_cli("--mode", "new", "--metadata", str(meta), "--output", str(out), source=root)
+            light = (out / "assets/stack-readme/hero.svg").read_text(encoding="utf-8")
+            dark = (out / "assets/stack-readme/hero-dark.svg").read_text(encoding="utf-8")
+            self.assertIn("acc-beam", light)
+            self.assertIn("acc-beam", dark)
+            self.assertIn("gradientUnits=\"userSpaceOnUse\"", light)
+            self.assertFalse((out / "assets/stack-readme/quick-start.svg").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-eab308?style=flat-square" alt="许可证 · MIT"></a>
   <img src="https://img.shields.io/badge/Python-%3E%3D3.11-3776ab?style=flat-square" alt="Python &gt;=3.11">
-  <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-0.7.1-16a34a?style=flat-square" alt="版本 · 0.7.1">
+  <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-0.8.0-16a34a?style=flat-square" alt="版本 · 0.8.0">
 </p>
 
 <p><strong>简体中文</strong> &nbsp;·&nbsp; <a href="README.en.md" hreflang="en">English</a></p>

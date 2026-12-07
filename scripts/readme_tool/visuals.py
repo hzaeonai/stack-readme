@@ -190,35 +190,64 @@ THEMES = {
 }
 
 
+def split_flow_step(raw: str) -> tuple[str, str]:
+    for sep in (" | ", "::", "｜"):
+        if sep in raw:
+            head, tail = raw.split(sep, 1)
+            head, tail = head.strip(), tail.strip()
+            if head and tail:
+                return head, tail
+    return raw.strip(), ""
+
+
 def flow(steps: list[Command] | tuple[str, ...] | list[str], style: str, caption: str = "首次使用流程",
          *, dark: bool = False) -> str | None:
     if not 2 <= len(steps) <= 3:
         return None
     raw_labels = [step.label if isinstance(step, Command) else str(step) for step in steps]
-    budget = 12.2 if len(steps) == 2 else 8.8
-    labels = [wrap(label, budget, 2) for label in raw_labels]
-    if any(not lines or lines[-1].endswith("…") for lines in labels):
+    parsed = [split_flow_step(label) for label in raw_labels]
+    has_sub = any(sub for _, sub in parsed)
+    title_budget = (13.0 if len(steps) == 2 else 9.6) if has_sub else (12.2 if len(steps) == 2 else 8.8)
+    sub_budget = 21.0 if len(steps) == 2 else 14.5
+    titles = [wrap(title, title_budget, 2) for title, _ in parsed]
+    subs = [wrap(sub, sub_budget, 2) if sub else [] for _, sub in parsed]
+    if any(not lines or lines[-1].endswith("…") for lines in titles):
         return None
-    bg, ink, _, accent, paper, edge, _ = THEMES[style][dark]
-    left, gap, card = (53, 70, 355) if len(steps) == 2 else (38, 45, 250)
-    total = 900 if len(steps) == 2 else 916
-    content = [f'<rect x="1" y="1" width="{total-2}" height="180" rx="15" fill="{bg}" stroke="{edge}"/>']
-    for i, lines in enumerate(labels):
+    if any(lines and lines[-1].endswith("…") for lines in subs):
+        return None
+    bg, ink, muted, accent, paper, edge, _ = THEMES[style][dark]
+    left, gap, card = (48, 64, 370) if len(steps) == 2 else (34, 42, 256)
+    total = 900 if len(steps) == 2 else 920
+    card_h = 162 if has_sub else 134
+    canvas_h = card_h + 46
+    arrow_y = 23 + card_h // 2
+    content = [f'<rect x="1" y="1" width="{total-2}" height="{canvas_h-2}" rx="15" fill="{bg}" stroke="{edge}"/>']
+    for i, (t_lines, s_lines) in enumerate(zip(titles, subs)):
         x = left + (card + gap) * i
         if i:
-            a, b = x - gap + 9, x - 10
-            content.append(f'<path d="M{a} 87H{b}m-7-7 7 7-7 7" fill="none" '
-                           f'stroke="{accent}" stroke-width="2.5" stroke-linecap="round"/>')
-        content.append(f'<rect x="{x}" y="24" width="{card}" height="134" rx="10" '
+            a, b = x - gap + 8, x - 9
+            content.append(f'<path d="M{a} {arrow_y}H{b}m-7-7 7 7-7 7" fill="none" '
+                           f'stroke="{accent}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>')
+        content.append(f'<rect x="{x}" y="23" width="{card}" height="{card_h}" rx="12" '
                        f'fill="{paper}" stroke="{edge}" stroke-width="1.5"/>'
-                       f'<rect x="{x+20}" y="40" width="44" height="24" rx="4" fill="{accent}"/>'
-                       f'<text x="{x+42}" y="57" text-anchor="middle" font-family="{MONO}" font-size="15" '
+                       f'<rect x="{x+20}" y="41" width="42" height="24" rx="6" fill="{accent}"/>'
+                       f'<text x="{x+41}" y="58" text-anchor="middle" font-family="{MONO}" font-size="13.5" '
                        f'fill="{paper}" font-weight="700">0{i+1}</text>')
-        for j, line in enumerate(lines):
-            content.append(f'<text x="{x+20}" y="{100+j*31}" font-family="{SYSTEM}" '
-                           f'font-size="24" font-weight="700" fill="{ink}">{escape(line)}</text>')
-        content.append(f'<path d="M{x+20} 146h54" stroke="{accent}" stroke-width="3" stroke-linecap="round"/>')
-    return frame(total, 182, caption, " → ".join(raw_labels), "\n".join(content))
+        if has_sub:
+            title_y = 96
+            for j, line in enumerate(t_lines):
+                content.append(f'<text x="{x+20}" y="{title_y + j*26}" font-family="{SYSTEM}" '
+                               f'font-size="20" font-weight="750" fill="{ink}">{escape(line)}</text>')
+            sub_y = title_y + len(t_lines) * 26 + 6
+            for k, sline in enumerate(s_lines):
+                content.append(f'<text x="{x+20}" y="{sub_y + k*21}" font-family="{SYSTEM}" '
+                               f'font-size="14" font-weight="500" fill="{muted}">{escape(sline)}</text>')
+        else:
+            title_y = 104 if len(t_lines) == 1 else 96
+            for j, line in enumerate(t_lines):
+                content.append(f'<text x="{x+20}" y="{title_y + j*30}" font-family="{SYSTEM}" '
+                               f'font-size="22" font-weight="700" fill="{ink}">{escape(line)}</text>')
+    return frame(total, canvas_h, caption, " → ".join(raw_labels), "\n".join(content))
 
 
 # Title, accessibility description, and distinct composition per purpose.
@@ -229,12 +258,302 @@ SCENES = {
     "service": ("Request and response", "Two lanes show a request and a response traveling between a client and a service."),
     "automation": ("Input to repeated action", "Three stations represent an input, an action, and its result."),
     "transform": ("Before and after", "Two overlapping specimens show the input and the transformed output."),
+    "compare": ("Before and after comparison", "Side-by-side cards compare the previous workflow against the improved workflow."),
+    "accelerate": ("Fastlane acceleration", "Fragmented slow paths pass through a focal prism and converge into sleek parallel highway beams."),
 }
 
 
+def render_accelerate_scene(*, dark: bool) -> tuple[int, str, str]:
+    if dark:
+        bg_a, bg_b = "#070B14", "#0E1629"
+        grid_c = "#334155"
+        slow_line = "#475569"
+        slow_stop, slow_stop_bg = "#F43F5E", "#381420"
+        gate_fill = "#0F1A30"
+        grad_a, grad_b, grad_c = "#38BDF8", "#818CF8", "#34D399"
+        glow_op = "0.34"
+        track_ghost = "#1E293B"
+    else:
+        bg_a, bg_b = "#F8FAFC", "#EEF3FF"
+        grid_c = "#CBD5E1"
+        slow_line = "#94A3B8"
+        slow_stop, slow_stop_bg = "#E11D48", "#FFE4E6"
+        gate_fill = "#FFFFFF"
+        grad_a, grad_b, grad_c = "#0284C7", "#4F46E5", "#10B981"
+        glow_op = "0.22"
+        track_ghost = "#E2E8F0"
+
+    content = f"""
+<defs>
+  <linearGradient id="acc-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="{bg_a}"/>
+    <stop offset="100%" stop-color="{bg_b}"/>
+  </linearGradient>
+  <linearGradient id="acc-beam" gradientUnits="userSpaceOnUse" x1="424" y1="140" x2="862" y2="140">
+    <stop offset="0%" stop-color="{grad_a}"/>
+    <stop offset="52%" stop-color="{grad_b}"/>
+    <stop offset="100%" stop-color="{grad_c}"/>
+  </linearGradient>
+  <linearGradient id="acc-beam-soft" gradientUnits="userSpaceOnUse" x1="500" y1="140" x2="834" y2="140">
+    <stop offset="0%" stop-color="{grad_a}" stop-opacity="0.28"/>
+    <stop offset="55%" stop-color="{grad_b}" stop-opacity="0.78"/>
+    <stop offset="100%" stop-color="{grad_c}" stop-opacity="0.95"/>
+  </linearGradient>
+  <linearGradient id="acc-slow" gradientUnits="userSpaceOnUse" x1="72" y1="140" x2="420" y2="140">
+    <stop offset="0%" stop-color="{slow_line}" stop-opacity="0.24"/>
+    <stop offset="100%" stop-color="{slow_line}" stop-opacity="0.78"/>
+  </linearGradient>
+  <radialGradient id="acc-glow-c" cx="50%" cy="50%" r="34%">
+    <stop offset="0%" stop-color="{grad_b}" stop-opacity="{glow_op}"/>
+    <stop offset="55%" stop-color="{grad_a}" stop-opacity="0.10"/>
+    <stop offset="100%" stop-color="{grad_a}" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="acc-glow-e" cx="84%" cy="50%" r="26%">
+    <stop offset="0%" stop-color="{grad_c}" stop-opacity="{glow_op}"/>
+    <stop offset="100%" stop-color="{grad_c}" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="acc-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="12" cy="12" r="1" fill="{grid_c}" opacity="0.5"/>
+  </pattern>
+  <filter id="acc-glow" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="8" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="acc-shadow" x="-25%" y="-25%" width="150%" height="150%">
+    <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="{grad_b}" flood-opacity="0.28"/>
+  </filter>
+</defs>
+<rect x="1" y="1" width="958" height="278" rx="13" fill="url(#acc-bg)"/>
+<rect x="1" y="1" width="958" height="278" fill="url(#acc-dots)"/>
+<rect x="1" y="1" width="958" height="278" fill="url(#acc-glow-c)"/>
+<rect x="1" y="1" width="958" height="278" fill="url(#acc-glow-e)"/>
+<line x1="60" y1="140" x2="900" y2="140" stroke="{track_ghost}" stroke-width="1"/>
+<g fill="none" stroke="url(#acc-slow)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 8">
+  <path d="M84 74 H176 L210 104 H308 L354 128 H420"/>
+  <path d="M72 140 H148 L174 118 H266 L296 156 H376 L418 140"/>
+  <path d="M92 206 H196 L228 178 H326 L364 152 H420"/>
+</g>
+<g>
+  <circle cx="176" cy="74" r="7" fill="{slow_stop_bg}" stroke="{slow_stop}" stroke-width="1.6"/>
+  <circle cx="176" cy="74" r="2.2" fill="{slow_stop}"/>
+  <circle cx="266" cy="118" r="7" fill="{slow_stop_bg}" stroke="{slow_stop}" stroke-width="1.6"/>
+  <circle cx="266" cy="118" r="2.2" fill="{slow_stop}"/>
+  <circle cx="308" cy="104" r="5" fill="{bg_b}" stroke="{slow_line}" stroke-width="1.6"/>
+  <circle cx="228" cy="178" r="7" fill="{slow_stop_bg}" stroke="{slow_stop}" stroke-width="1.6"/>
+  <circle cx="228" cy="178" r="2.2" fill="{slow_stop}"/>
+  <circle cx="326" cy="178" r="5" fill="{bg_b}" stroke="{slow_line}" stroke-width="1.6"/>
+</g>
+<g fill="none" stroke-linecap="round">
+  <path d="M510 140 H822" stroke="url(#acc-beam)" stroke-width="10" opacity="0.22" filter="url(#acc-glow)"/>
+  <path d="M500 124 C548 124, 560 96, 616 96 H772 C800 96, 810 124, 834 134" stroke="url(#acc-beam-soft)" stroke-width="2.6"/>
+  <path d="M504 140 H828" stroke="url(#acc-beam)" stroke-width="4.5"/>
+  <path d="M500 156 C548 156, 560 184, 616 184 H772 C800 184, 810 156, 834 146" stroke="url(#acc-beam-soft)" stroke-width="2.6"/>
+  <line x1="628" y1="84" x2="676" y2="84" stroke="{grad_a}" stroke-width="1.5" opacity="0.55"/>
+  <line x1="686" y1="196" x2="742" y2="196" stroke="{grad_c}" stroke-width="1.5" opacity="0.55"/>
+</g>
+<g filter="url(#acc-shadow)">
+  <circle cx="464" cy="140" r="52" fill="none" stroke="url(#acc-beam)" stroke-width="1.2" opacity="0.35" stroke-dasharray="4 6"/>
+  <rect x="424" y="100" width="80" height="80" rx="22" fill="{gate_fill}" stroke="url(#acc-beam)" stroke-width="2.4"/>
+  <path d="M470 116 L447 144 H463 L457 164 L481 136 H465 L470 116 Z" fill="url(#acc-beam)"/>
+</g>
+<g>
+  <circle cx="848" cy="140" r="24" fill="{grad_c}" opacity="0.16"/>
+  <circle cx="848" cy="140" r="14" fill="url(#acc-beam)" filter="url(#acc-shadow)"/>
+  <path d="M842.5 140.2 L846.2 143.8 L853.8 136.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>"""
+    return 280, content, SCENES["accelerate"][1]
+
+
+def render_compare_scene(bg: str, ink: str, muted: str, accent: str, paper: str, edge: str, *,
+                         dark: bool, labels: tuple[str, str] | None,
+                         before: tuple[str, ...], after: tuple[str, ...]) -> tuple[int, str, str]:
+    left_title = labels[0] if labels else "Before"
+    right_title = labels[1] if labels else "After"
+    b_items = before or ("Serial manual steps", "Repeated overhead")
+    a_items = after or ("Batched direct flow", "Verified output")
+
+    rows = max(len(b_items), len(a_items))
+    row_h = 46
+    row_gap = 12
+    card_top = 34
+    header_h = 72
+    card_h = header_h + rows * row_h + (rows - 1) * row_gap + 26
+    height = card_h + card_top * 2
+    card_w = 394
+    left_x, right_x = 34, 532
+    mid_x = 480
+    mid_y = card_top + card_h // 2
+
+    if dark:
+        canvas_a, canvas_b = "#070B14", "#0F172A"
+        grid_dot = "#334155"
+        left_fill, left_stroke = "#111827", "#263248"
+        left_row_fill, left_row_stroke = "#161F31", "#222E44"
+        bad_pill_bg, bad_pill_fg, bad_bar = "#3B1520", "#FDA4AF", "#F43F5E"
+        right_fill = "#0E1729"
+        right_row_fill, right_row_stroke = "#13213A", "#233A5E"
+        good_pill_bg, good_pill_fg = "#0D3326", "#6EE7B7"
+        grad_a, grad_b, grad_c = "#38BDF8", "#818CF8", "#34D399"
+        left_text, right_text = "#94A3B8", "#F1F5F9"
+        title_left, title_right = "#CBD5E1", "#FFFFFF"
+        divider_l, divider_r = "#1F2937", "#1E3354"
+        glow_opacity = "0.26"
+        shadow_color, shadow_op = "#000000", "0.52"
+    else:
+        canvas_a, canvas_b = "#F8FAFC", "#EEF2FF"
+        grid_dot = "#CBD5E1"
+        left_fill, left_stroke = "#FFFFFF", "#DDE5F0"
+        left_row_fill, left_row_stroke = "#F8FAFC", "#E9EEF6"
+        bad_pill_bg, bad_pill_fg, bad_bar = "#FEE2E2", "#BE123C", "#F43F5E"
+        right_fill = "#FFFFFF"
+        right_row_fill, right_row_stroke = "#F3F8FF", "#D8E7FF"
+        good_pill_bg, good_pill_fg = "#DCFCE7", "#047857"
+        grad_a, grad_b, grad_c = "#0EA5E9", "#4F46E5", "#10B981"
+        left_text, right_text = "#475569", "#0F172A"
+        title_left, title_right = "#334155", "#0F172A"
+        divider_l, divider_r = "#E2E8F0", "#DBEAFE"
+        glow_opacity = "0.20"
+        shadow_color, shadow_op = "#1E3A8A", "0.10"
+
+    defs = f"""
+<defs>
+  <linearGradient id="cmp-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="{canvas_a}"/>
+    <stop offset="100%" stop-color="{canvas_b}"/>
+  </linearGradient>
+  <linearGradient id="cmp-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="{grad_a}"/>
+    <stop offset="52%" stop-color="{grad_b}"/>
+    <stop offset="100%" stop-color="{grad_c}"/>
+  </linearGradient>
+  <linearGradient id="cmp-beam" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="{grad_a}" stop-opacity="0.1"/>
+    <stop offset="50%" stop-color="{grad_b}" stop-opacity="0.95"/>
+    <stop offset="100%" stop-color="{grad_c}" stop-opacity="0.95"/>
+  </linearGradient>
+  <radialGradient id="cmp-glow-r" cx="76%" cy="46%" r="44%">
+    <stop offset="0%" stop-color="{grad_a}" stop-opacity="{glow_opacity}"/>
+    <stop offset="55%" stop-color="{grad_b}" stop-opacity="0.10"/>
+    <stop offset="100%" stop-color="{grad_b}" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="cmp-glow-l" cx="22%" cy="52%" r="36%">
+    <stop offset="0%" stop-color="{bad_bar}" stop-opacity="0.09"/>
+    <stop offset="100%" stop-color="{bad_bar}" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="cmp-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+    <circle cx="11" cy="11" r="1.05" fill="{grid_dot}" opacity="0.55"/>
+  </pattern>
+  <filter id="cmp-shadow" x="-12%" y="-12%" width="124%" height="132%">
+    <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="{shadow_color}" flood-opacity="{shadow_op}"/>
+  </filter>
+  <filter id="cmp-orb" x="-40%" y="-40%" width="180%" height="180%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="{grad_b}" flood-opacity="0.45"/>
+  </filter>
+</defs>"""
+
+    backdrop = f"""
+<rect x="1" y="1" width="958" height="{height-2}" rx="13" fill="url(#cmp-bg)"/>
+<rect x="1" y="1" width="958" height="{height-2}" rx="13" fill="url(#cmp-dots)"/>
+<rect x="1" y="1" width="958" height="{height-2}" rx="13" fill="url(#cmp-glow-l)"/>
+<rect x="1" y="1" width="958" height="{height-2}" rx="13" fill="url(#cmp-glow-r)"/>"""
+
+    # Left card (BEFORE)
+    left_parts = [
+        f'<g filter="url(#cmp-shadow)">',
+        f'<rect x="{left_x}" y="{card_top}" width="{card_w}" height="{card_h}" rx="16" '
+        f'fill="{left_fill}" stroke="{left_stroke}" stroke-width="1.5"/>',
+        f'<rect x="{left_x}" y="{card_top+18}" width="3.5" height="32" rx="1.75" fill="{bad_bar}" opacity="0.85"/>',
+        f'<rect x="{left_x+20}" y="{card_top+20}" width="66" height="24" rx="12" fill="{bad_pill_bg}"/>',
+        f'<text x="{left_x+53}" y="{card_top+36}" text-anchor="middle" font-family="{MONO}" '
+        f'font-size="11" font-weight="700" letter-spacing="0.8" fill="{bad_pill_fg}">BEFORE</text>',
+        f'<text x="{left_x+98}" y="{card_top+38}" font-family="{SYSTEM}" font-size="18" '
+        f'font-weight="700" fill="{title_left}">{escape(wrap(left_title, 15.5, 1)[0])}</text>',
+        f'<path d="M{left_x+20} {card_top+58}h{card_w-40}" stroke="{divider_l}" stroke-width="1"/>',
+    ]
+    for idx, text in enumerate(b_items):
+        ry = card_top + header_h + idx * (row_h + row_gap)
+        cx, cy = left_x + 39, ry + row_h // 2
+        line = wrap(text, 20.5, 1)[0]
+        left_parts.extend((
+            f'<rect x="{left_x+20}" y="{ry}" width="{card_w-40}" height="{row_h}" rx="10" '
+            f'fill="{left_row_fill}" stroke="{left_row_stroke}" stroke-width="1"/>',
+            f'<circle cx="{cx}" cy="{cy}" r="9.5" fill="{bad_pill_bg}"/>',
+            f'<path d="M{cx-3.2} {cy-3.2}l6.4 6.4m0-6.4l-6.4 6.4" fill="none" '
+            f'stroke="{bad_pill_fg}" stroke-width="2" stroke-linecap="round"/>',
+            f'<text x="{left_x+58}" y="{cy+5.5}" font-family="{SYSTEM}" font-size="15" '
+            f'font-weight="550" fill="{left_text}">{escape(line)}</text>',
+        ))
+    left_parts.append("</g>")
+
+    # Right card (AFTER - Hero focus)
+    right_parts = [
+        f'<g filter="url(#cmp-shadow)">',
+        f'<rect x="{right_x}" y="{card_top}" width="{card_w}" height="{card_h}" rx="16" '
+        f'fill="{right_fill}" stroke="url(#cmp-accent)" stroke-width="2.2"/>',
+        f'<path d="M{right_x+28} {card_top+1.2}h{card_w-56}" stroke="url(#cmp-accent)" '
+        f'stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>',
+        f'<rect x="{right_x+20}" y="{card_top+20}" width="72" height="24" rx="12" fill="{good_pill_bg}"/>',
+        f'<circle cx="{right_x+33}" cy="{card_top+32}" r="3.5" fill="{grad_c}"/>',
+        f'<text x="{right_x+62}" y="{card_top+36}" text-anchor="middle" font-family="{MONO}" '
+        f'font-size="11" font-weight="700" letter-spacing="0.6" fill="{good_pill_fg}">AFTER</text>',
+        f'<text x="{right_x+104}" y="{card_top+38}" font-family="{SYSTEM}" font-size="18.5" '
+        f'font-weight="750" fill="{title_right}">{escape(wrap(right_title, 15.0, 1)[0])}</text>',
+        f'<path d="M{right_x+20} {card_top+58}h{card_w-40}" stroke="{divider_r}" stroke-width="1"/>',
+    ]
+    for idx, text in enumerate(a_items):
+        ry = card_top + header_h + idx * (row_h + row_gap)
+        cx, cy = right_x + 39, ry + row_h // 2
+        line = wrap(text, 20.5, 1)[0]
+        right_parts.extend((
+            f'<rect x="{right_x+20}" y="{ry}" width="{card_w-40}" height="{row_h}" rx="10" '
+            f'fill="{right_row_fill}" stroke="{right_row_stroke}" stroke-width="1"/>',
+            f'<circle cx="{cx}" cy="{cy}" r="9.5" fill="{good_pill_bg}"/>',
+            f'<path d="M{cx-4} {cy+0.5}l2.8 2.8 5.2-5.6" fill="none" '
+            f'stroke="{good_pill_fg}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+            f'<text x="{right_x+58}" y="{cy+5.5}" font-family="{SYSTEM}" font-size="15.5" '
+            f'font-weight="650" fill="{right_text}">{escape(line)}</text>',
+        ))
+    right_parts.append("</g>")
+
+    # Center speed bridge
+    bridge = f"""
+<path d="M{left_x+card_w+4} {mid_y-16}H{right_x-10}" stroke="url(#cmp-beam)" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.55"/>
+<path d="M{left_x+card_w+4} {mid_y}H{right_x-8}" stroke="url(#cmp-beam)" stroke-width="3" stroke-linecap="round"/>
+<path d="M{left_x+card_w+4} {mid_y+16}H{right_x-10}" stroke="url(#cmp-beam)" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.55"/>
+<g filter="url(#cmp-orb)">
+  <circle cx="{mid_x}" cy="{mid_y}" r="24" fill="url(#cmp-accent)"/>
+  <circle cx="{mid_x}" cy="{mid_y}" r="20.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.2"/>
+  <path d="M{mid_x-10} {mid_y}h19m-6.5-6.5L{mid_x+9.5} {mid_y}l-6.5 6.5" fill="none"
+        stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>"""
+
+    content = "\n".join((defs, backdrop, "\n".join(left_parts), "\n".join(right_parts), bridge))
+    return height, content, f"{left_title} → {right_title}"
+
+
 def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str = "",
-          labels: tuple[str, str] | None = None) -> str:
+          labels: tuple[str, str] | None = None,
+          before: tuple[str, ...] = (), after: tuple[str, ...] = ()) -> str:
     bg, ink, muted, accent, paper, edge, spark = THEMES[style][dark]
+
+    if concept == "accelerate":
+        height, content, description = render_accelerate_scene(dark=dark)
+        title = SCENES["accelerate"][0]
+        return frame(960, height, title, description,
+                     f'<rect x=".5" y=".5" width="959" height="{height-1}" rx="14" fill="{bg}" stroke="{edge}"/>'
+                     f'<defs><clipPath id="frame"><rect x="1" y="1" width="958" height="{height-2}" rx="13"/></clipPath></defs>'
+                     f'<g clip-path="url(#frame)" aria-hidden="true">{content}</g>')
+
+    if concept == "compare" or (concept == "transform" and before and after):
+        height, content, description = render_compare_scene(
+            bg, ink, muted, accent, paper, edge,
+            dark=dark, labels=labels, before=before, after=after,
+        )
+        title = SCENES["compare"][0]
+        return frame(960, height, title, description,
+                     f'<rect x=".5" y=".5" width="959" height="{height-1}" rx="14" fill="{bg}" stroke="{edge}"/>'
+                     f'<defs><clipPath id="frame"><rect x="1" y="1" width="958" height="{height-2}" rx="13"/></clipPath></defs>'
+                     f'<g clip-path="url(#frame)" aria-hidden="true">{content}</g>')
 
     def rules(x: int, y: int, lengths: tuple[int, ...], gap: int, *, color: str = muted) -> str:
         return "".join(f'<path d="M{x} {y+i*gap}h{length}" stroke="{color}" stroke-width="4" '

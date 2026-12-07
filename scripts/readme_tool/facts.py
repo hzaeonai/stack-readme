@@ -14,7 +14,7 @@ from .locales import COPY, language
 METADATA = ".stack-readme.toml"
 READMES = ("README.md", "readme.md", "Readme.md", "README.markdown", "readme.markdown")
 KINDS = {"cli", "app", "library", "skill", "plugin", "docs", "project"}
-CONCEPTS = {"readme", "search", "report", "service", "automation", "transform"}
+CONCEPTS = {"readme", "search", "report", "service", "automation", "transform", "compare", "accelerate"}
 LOCKS = {
     "npm": ("package-lock.json", "npm-shrinkwrap.json"),
     "pnpm": ("pnpm-lock.yaml",),
@@ -85,6 +85,8 @@ class Facts:
     visual: str = ""
     visual_alt: str = ""
     visual_labels: tuple[str, str] | None = None
+    visual_before: tuple[str, ...] = ()
+    visual_after: tuple[str, ...] = ()
     proof: Proof | None = None
 
 
@@ -102,10 +104,19 @@ def scene_labels(value: object) -> tuple[str, str] | None:
 def parse_flow_steps(value: object) -> tuple[str, ...]:
     if not isinstance(value, list) or not 2 <= len(value) <= 3:
         raise InputError(f"{METADATA} 的 flow_steps 应包含 2～3 条非空步骤文本。")
-    steps = [plain(item, 48) for item in value]
+    steps = [plain(item, 68) for item in value]
     if any(not step for step in steps):
         raise InputError(f"{METADATA} 的 flow_steps 每条步骤均不能为空。")
     return tuple(steps)
+
+
+def parse_visual_points(value: object, field_name: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not 2 <= len(value) <= 4:
+        raise InputError(f"{METADATA} 的 {field_name} 应包含 2～4 条非空对比要点。")
+    points = [plain(item, 36) for item in value]
+    if any(not item for item in points):
+        raise InputError(f"{METADATA} 的 {field_name} 每条要点均不能为空。")
+    return tuple(points)
 
 
 def normalize_https_repo_url(raw: str) -> str:
@@ -439,6 +450,13 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         facts.visual_labels = scene_labels(config["visual_labels"])
         if not facts.visual or facts.visual_labels is None:
             raise InputError("readme.visual_labels 需要一个插图场景和两条非空标签（输入、结果）。")
+    if "visual_before" in config or "visual_after" in config:
+        if facts.visual not in {"compare", "transform"}:
+            raise InputError("readme.visual_before / visual_after 需要配合 visual = \"compare\" 或 \"transform\" 使用。")
+        if "visual_before" not in config or "visual_after" not in config:
+            raise InputError("readme.visual_before 与 readme.visual_after 必须成对提供。")
+        facts.visual_before = parse_visual_points(config["visual_before"], "visual_before")
+        facts.visual_after = parse_visual_points(config["visual_after"], "visual_after")
     license_text = ""
     for candidate in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "COPYING.md", "COPYING.txt", "UNLICENSE"):
         path = repo.root_file((candidate,))
@@ -574,6 +592,18 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
         if labels is None:
             return None
         updates["visual_labels"] = labels
+    if facts.visual_before and facts.visual_after and not facts.proof:
+        raw_before = translated.get("visual_before")
+        raw_after = translated.get("visual_after")
+        if (not isinstance(raw_before, list) or not isinstance(raw_after, list)
+                or not 2 <= len(raw_before) <= 4 or not 2 <= len(raw_after) <= 4):
+            return None
+        tr_before = tuple(plain(item, 36) for item in raw_before)
+        tr_after = tuple(plain(item, 36) for item in raw_after)
+        if any(not item for item in tr_before) or any(not item for item in tr_after):
+            return None
+        updates["visual_before"] = tr_before
+        updates["visual_after"] = tr_after
     if facts.proof:
         proof = obj(translated.get("proof"))
         alt, caption = plain(proof.get("alt"), 200), plain(proof.get("caption"), 240)

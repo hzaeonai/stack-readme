@@ -69,7 +69,7 @@ link_labels = ["Usage guide"]
 
 若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。
 
-需要 SVG 首图时，加 `--illustrate`，或在新建与重写时设置 `readme.visual` 为 `readme`、`search`、`report`、`service`、`automation`、`transform` 中符合用途的一项。可用 `readme.visual_labels` 标出「输入」和「结果」，以 `readme.visual_alt` 描述图片，并为其他语言提供对应译文。`readme.flow_steps = ["步骤一", "步骤二", "步骤三"]`（2～3 条）可在保留 `readme.quick_start` 的同时生成明暗双版流程 SVG（多语言在 `locales.<语言>.flow_steps` 翻译）；或设 `readme.flow = true` 根据 2～3 条核心命令生成明暗双版流程图。仓库已有合适的真实截图时，声明 `[proof]`，优先用截图：
+需要 SVG 首图时，加 `--illustrate`，或在新建与重写时设置 `readme.visual` 为 `accelerate`、`readme`、`search`、`report`、`service`、`automation`、`transform`、`compare` 中符合用途的一项。首图建议保持极简视觉隐喻（如 `accelerate` 纯矢量明暗双版快车道插图，零冗余文字，配合标题与简介）；仅当确实需要图文对照时再选用 `compare` 搭配 `visual_before` / `visual_after`。**默认无需生成快速开始流程图**；仅存在多阶段非显然链路时，按需设置 `readme.flow_steps`（2～3 条，支持 `"步骤标题 | 具体动作或可观察结果"` 格式）或 `readme.flow = true`。仓库已有合适的真实截图时，声明 `[proof]`，优先用截图：
 
 ```toml
 [proof]
