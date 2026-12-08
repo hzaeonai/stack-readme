@@ -76,7 +76,7 @@ def wrap(text: str, budget: float, rows: int) -> list[str]:
 
 def frame(w: int, h: int, title: str, desc: str, content: str) -> str:
     return (
-        f'{GENERATED}\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+        f'{GENERATED}\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" '
         f'role="img" aria-labelledby="title description">\n'
         f'<title id="title">{escape(title)}</title><desc id="description">{escape(desc)}</desc>\n'
         f'{content}\n</svg>\n'
