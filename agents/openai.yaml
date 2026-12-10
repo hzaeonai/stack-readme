@@ -1,5 +1,7 @@
 interface:
-  display_name: "README 生成"
+  display_name: "Stack README 生成"
+  icon_small: "./assets/stack-symbol.svg"
+  icon_large: "./assets/stack-logo.png"
   short_description: "把仓库或 ZIP 写成读者能照着上手的 GitHub README"
   default_prompt: "使用 $stack-readme 为这个仓库写 README，核实用途、首次启动、许可证和语言版本。"
 policy:
