@@ -11,7 +11,7 @@
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License · MIT"></a>
   <img src="https://img.shields.io/badge/Python-%3E%3D3.11-3776ab?style=flat-square" alt="Python &gt;=3.11">
-  <img src="https://img.shields.io/badge/Version-0.7.1-16a34a?style=flat-square" alt="Version · 0.7.1">
+  <img src="https://img.shields.io/badge/Version-0.8.0-16a34a?style=flat-square" alt="Version · 0.8.0">
 </p>
 
 <p><a href="README.md" hreflang="zh-CN">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></p>
@@ -19,14 +19,9 @@
 </div>
 <!-- stack-readme:masthead:end -->
 
-<!-- stack-readme:hero:start -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/en-hero-dark.svg">
-    <img width="960" src="assets/stack-readme/en-hero.svg" alt="Repository files become a GitHub README with an illustration and a quick start.">
-  </picture>
-</p>
-<!-- stack-readme:hero:end -->
+<!-- stack-readme:proof -->
+
+![Turn a local repository or ZIP into a GitHub README. Illustration of a README with a usage example and quick start.](assets/stack-readme/en-hero.webp)
 
 ## Usage example
 

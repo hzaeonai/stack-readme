@@ -2,9 +2,6 @@
 name = "Stack README"
 summary = "把仓库或 ZIP 写成读者能照着上手的 README。适用于 Claude Code、Codex、Cursor、GitHub Copilot、Gemini CLI、OpenCode、Qwen Code、Qoder、TRAE 等支持 Agent Skills 的开发环境。"
 kind = "skill"
-visual = "readme"
-visual_labels = ["仓库文件", "GitHub 首页"]
-visual_alt = "仓库中的文件整理成带插图和快速开始的 GitHub README。"
 language = "zh-CN"
 languages = ["en"]
 usage_example = "例如，你要分享一个本地图片转换工具。把仓库交给技能，并指出项目里的样例图。读者在首页就能看到：拿哪张图作输入、运行哪条命令、转换结果在哪里。如果仓库没给出输出位置，README 不会替它编一个。"
@@ -19,6 +16,10 @@ quick_start = '''
 已有 README？可以保留正文与图片，按需要更新版本或另做配图。生成不需要额外的模型 API 或网络服务。
 '''
 
+[proof]
+path = "assets/stack-readme/hero.webp"
+alt = "把本地仓库或 ZIP 转成 GitHub README。图为带使用示例和快速开始的文档示意。"
+
 [[links]]
 label = "Agent 兼容列表"
 path = "docs/agents.md"
@@ -32,8 +33,6 @@ source = "https://github.com/hzaeonai/stack-readme"
 
 [locales.en]
 summary = "Turn a repository or ZIP into a README readers can follow. For Agent Skills clients including Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Qwen Code, Qoder and TRAE."
-visual_labels = ["Repository files", "GitHub front page"]
-visual_alt = "Repository files become a GitHub README with an illustration and a quick start."
 usage_example = "Suppose you want to share a local image converter. Give the skill the repository and point it to a sample image. A reader can then see which image to start with, which command to run, and where to find the converted file. If the repository does not establish the output location, the README should not invent one."
 result = "You'll get a Markdown preview to review. When you're happy with it, ask your agent to apply it to the target repository."
 quick_start = '''
@@ -47,3 +46,7 @@ Already have a README? You can keep its text and images, update the version, or 
 '''
 link_labels = ["Agent compatibility", "Usage guide"]
 link_paths = ["docs/agents.en.md", "docs/usage.en.md"]
+
+[locales.en.proof]
+path = "assets/stack-readme/en-hero.webp"
+alt = "Turn a local repository or ZIP into a GitHub README. Illustration of a README with a usage example and quick start."

@@ -382,14 +382,6 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
         output.files[readme] = refresh_version(document, facts.version)
         output.editions.add(readme)
     else:
-        if facts.proof:
-            path = facts.proof.path
-            image = repo.read_bytes(path, 4 * 1024 * 1024)
-            if not image or not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"RIFF")) or (
-                image.startswith(b"RIFF") and image[8:12] != b"WEBP"
-            ):
-                raise InputError("截图文件不是可识别的 PNG、JPEG 或 WebP。")
-            output.preview_assets[path] = image
         versions = {}
         for code in facts.languages:
             localized = localize(facts, code, repo)
@@ -399,6 +391,16 @@ def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
                 versions[code] = localized
         if not versions:
             versions[facts.language] = localize(facts, facts.language, repo)
+        for presentation in (facts, *versions.values()):
+            if presentation.proof is None or presentation.proof.path in output.preview_assets:
+                continue
+            path = presentation.proof.path
+            image = repo.read_bytes(path, 4 * 1024 * 1024)
+            if not image or not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"RIFF")) or (
+                image.startswith(b"RIFF") and image[8:12] != b"WEBP"
+            ):
+                raise InputError(f"{path} 不是可识别的 PNG、JPEG 或 WebP 图片。")
+            output.preview_assets[path] = image
         editions = {
             code: readme if i == 0 else f"README.{code}.md" for i, code in enumerate(versions)
         }

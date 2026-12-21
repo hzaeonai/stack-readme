@@ -94,6 +94,13 @@ def obj(value: object) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+def proof_path(value: object, repo: Repo, field_name: str) -> str:
+    if (not isinstance(value, str) or PurePosixPath(value).suffix.lower() not in {".png", ".webp", ".jpg", ".jpeg"}
+            or not repo.exists(value) or not repo.readable_file(value)):
+        raise InputError(f"{METADATA} 的 {field_name} 需要已有的仓库内图片（PNG、WebP 或 JPEG）。")
+    return value
+
+
 def scene_labels(value: object) -> tuple[str, str] | None:
     if not isinstance(value, list) or len(value) != 2:
         return None
@@ -479,11 +486,10 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         return facts
     if "proof" in custom:
         row = obj(custom["proof"])
-        path = row.get("path")
+        path = proof_path(row.get("path"), repo, "proof.path")
         alt = plain(row.get("alt"), 200)
-        if (not isinstance(path, str) or PurePosixPath(path).suffix.lower() not in {".png", ".webp", ".jpg", ".jpeg"}
-                or not repo.exists(path) or not repo.readable_file(path) or not alt):
-            raise InputError(f"{METADATA} 的 [proof] 需要已有的仓库内截图（PNG、WebP 或 JPEG）与 alt。")
+        if not alt:
+            raise InputError(f"{METADATA} 的 [proof] 需要 alt。")
         facts.proof = Proof(path, alt, plain(row.get("caption"), 240))
     raw_plugin_repo = plugin_data.get("repository")
     if isinstance(raw_plugin_repo, dict):
@@ -609,7 +615,8 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
         alt, caption = plain(proof.get("alt"), 200), plain(proof.get("caption"), 240)
         if not alt or (facts.proof.caption and not caption):
             return None
-        updates["proof"] = replace(facts.proof, alt=alt, caption=caption)
+        path = proof_path(proof.get("path", facts.proof.path), repo, f"locales.{code}.proof.path")
+        updates["proof"] = Proof(path, alt, caption)
     for key in ("usage_example", "quick_start"):
         if getattr(facts, key):
             if key not in translated:

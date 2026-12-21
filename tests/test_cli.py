@@ -284,6 +284,34 @@ quick_start = "Откройте пример отчёта."
         self.run_cli("--mode", "rewrite", "--output", str(self.workspace / "invalid"), succeeds=False)
         self.assertFalse((self.workspace / "invalid").exists())
 
+    def test_localized_cover_can_use_its_own_image(self):
+        self.put(".stack-readme.toml", """
+[readme]
+summary = "查看报告。"
+languages = ["en"]
+[proof]
+path = "docs/report.png"
+alt = "中文版报告"
+[locales.en]
+summary = "View the report."
+[locales.en.proof]
+path = "docs/English report.png"
+alt = "English report"
+""")
+        image = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kv3cAAAAASUVORK5CYII="
+        )
+        for path in ("docs/report.png", "docs/English report.png"):
+            self.put(path)
+            (self.source / path).write_bytes(image)
+        out = self.workspace / "localized"
+        self.run_cli("--output", str(out))
+        self.assertIn("![中文版报告](docs/report.png)", (out / "README.md").read_text())
+        self.assertIn("![English report](docs/English%20report.png)", (out / "README.en.md").read_text())
+        self.assertEqual((out / "docs/English report.png").read_bytes(), image)
+        (self.source / "docs/English report.png").unlink()
+        self.run_cli("--output", str(self.workspace / "missing"), succeeds=False)
+
     def test_translated_visual_labels_use_different_sanitized_art(self):
         self.put(".stack-readme.toml", """
 [readme]

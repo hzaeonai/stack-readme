@@ -69,7 +69,9 @@ link_labels = ["Usage guide"]
 
 若快速开始包含配置、调用示例或非终端操作，使用 `readme.quick_start` 写完整的 Markdown。这会替代自动生成的命令段；附加命令仍可标记 `supporting = true`。多语言用 `locales.<语言>.quick_start` 提供完整译文。
 
-需要 SVG 首图时，加 `--illustrate`，或在新建与重写时设置 `readme.visual` 为 `accelerate`、`readme`、`search`、`report`、`service`、`automation`、`transform`、`compare` 中符合用途的一项。首图建议保持极简视觉隐喻（如 `accelerate` 纯矢量明暗双版快车道插图，零冗余文字，配合标题与简介）；仅当确实需要图文对照时再选用 `compare` 搭配 `visual_before` / `visual_after`。**默认无需生成快速开始流程图**；仅存在多阶段非显然链路时，按需设置 `readme.flow_steps`（2～3 条，支持 `"步骤标题 | 具体动作或可观察结果"` 格式）或 `readme.flow = true`。仓库已有合适的真实截图时，声明 `[proof]`，优先用截图：
+宣传首图可直接引用仓库内的摄影、定制插画、成果截图或排版成图。新建或重写时，可用 `[proof]` 声明已准备好的 PNG、JPEG 或 WebP 图片（不超过 4 MiB）。多语言版用 `[locales.<语言>.proof]` 配置该语言的替代文本和图注，可用 `path` 指定独立图片，省略时沿用主语言资产。只换已有首页的图时，在原位置更换相对路径与替代文本即可。渲染器只负责引用本地图片。新增截图或创作宣传图的工具由宿主按需求选择。
+
+内置 SVG 可用 `--illustrate` 启用。新建与重写时可选 `readme.visual` 场景（`accelerate`、`readme`、`search`、`report`、`service`、`automation`、`transform`、`compare`）；用 `visual_before` / `visual_after` 可补充前后对照信息。快速开始确实需要交代顺序时，可用 `readme.flow_steps`（支持 `"步骤标题 | 具体动作或可观察结果"`）或 `readme.flow = true` 生成正文流程图。
 
 ```toml
 [proof]
@@ -82,7 +84,7 @@ alt = "The report shows total expenses for each month."
 caption = "A monthly report generated from the sample transactions."
 ```
 
-这些字段用于新建与重写。截图按原相对路径复制到预览，写回时引用原图。更多场景见[写作与配图](editorial.md)。
+这些字段用于新建与重写。图片按原相对路径复制到预览，写回时引用原图。图注只在有助于理解时添加。更多场景见[写作与配图](editorial.md)。
 
 技能和可安装的 Agent 扩展可用 `[agent_install]` 在快速开始顶部加入可复制的安装请求。`host` 仅在安装请求应指定单一宿主时填写，多宿主项目省略，`source` 写真实 HTTPS 项目地址（未填时会自动回退到插件清单的 `repository` 或只读探测到的本地 `.git/config` `origin` 地址）。两项都可省略；没有地址时，引导读者打开项目目录或附 ZIP。识别到根目录 `SKILL.md`、Antigravity `plugin.json` 或已声明且存在的 DeepSeek Harness bundle 入口时会自动加入，也可用顶层 `agent_install = false` 关闭。手动步骤继续放在 `readme.quick_start`。
 

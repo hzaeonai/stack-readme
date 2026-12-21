@@ -19,14 +19,9 @@
 </div>
 <!-- stack-readme:masthead:end -->
 
-<!-- stack-readme:hero:start -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-readme/hero-dark.svg">
-    <img width="960" src="assets/stack-readme/hero.svg" alt="仓库中的文件整理成带插图和快速开始的 GitHub README。">
-  </picture>
-</p>
-<!-- stack-readme:hero:end -->
+<!-- stack-readme:proof -->
+
+![把本地仓库或 ZIP 转成 GitHub README。图为带使用示例和快速开始的文档示意。](assets/stack-readme/hero.webp)
 
 ## 使用示例
 
