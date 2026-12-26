@@ -7,10 +7,10 @@ import shlex
 from dataclasses import dataclass, field
 from urllib.parse import quote, unquote, urlsplit
 
-from .facts import Command, Facts, localize
+from .facts import Command, Facts, HeroArt, localize
 from .locales import COPY, INSTALL_COPY, Copy
 from .source import InputError, Repo
-from .visuals import cover, flow, hero
+from .visuals import GENERATED, cover, flow, hero, scene_cover
 
 
 HERO = "assets/stack-readme/hero.svg"
@@ -342,27 +342,52 @@ def check_inline_links(text: str, repo: Repo, new_assets: set[str]) -> list[str]
     return list(dict.fromkeys(warnings))
 
 
+def custom_hero(repo: Repo, art: HeroArt, dark: bool) -> str:
+    """Read project-authored SVG art and mark the deployed copy as generated."""
+    source = art.dark if dark else art.light
+    content = repo.read_bytes(source, 512 * 1024)
+    if content is None:
+        raise InputError(f"缺少 [hero_art] 声明的 SVG 插画：{source}。")
+    try:
+        text = content.decode("utf-8-sig").lstrip()
+    except UnicodeError as error:
+        raise InputError(f"{source} 不是 UTF-8 文本的 SVG。") from error
+    return text if text.startswith(GENERATED) else f"{GENERATED}\n{text}"
+
+
 def compose(repo: Repo, facts: Facts, style: str, mode: str, original: str, *,
             illustrate: bool = False, redraw: bool = False) -> Bundle:
     output = Bundle(notices=list(facts.hints))
     quick = [command for command in facts.commands if not command.supporting]
     if mode == "art":
-        output.files[HERO] = (cover(style, kind=facts.kind, concept=facts.visual, labels=facts.visual_labels,
-                                    before=facts.visual_before, after=facts.visual_after)
-                              if facts.visual else hero(facts, style))
-        if facts.visual:
+        if facts.hero_art:
+            output.files[HERO] = custom_hero(repo, facts.hero_art, False)
+            output.files[HERO_DARK] = custom_hero(repo, facts.hero_art, True)
+        elif facts.hero_scene:
+            output.files[HERO] = scene_cover(facts.hero_scene, style, False)
+            output.files[HERO_DARK] = scene_cover(facts.hero_scene, style, True)
+        elif facts.visual:
+            output.files[HERO] = cover(style, kind=facts.kind, concept=facts.visual, labels=facts.visual_labels,
+                                       before=facts.visual_before, after=facts.visual_after)
             output.files[HERO_DARK] = cover(style, dark=True, kind=facts.kind, concept=facts.visual,
                                             labels=facts.visual_labels,
                                             before=facts.visual_before, after=facts.visual_after)
+        else:
+            output.files[HERO] = hero(facts, style)
         flow_items = resolve_flow_items(facts, quick)
         if flow_items:
             add_flow_pair(output, flow_items, style, COPY[facts.language].quick, (FLOW, FLOW_DARK))
         return output
     def add_cover(paths: tuple[str, str], presentation: Facts) -> None:
         for path, dark in zip(paths, (False, True)):
-            output.files[path] = cover(style, dark, kind=presentation.kind, concept=presentation.visual,
-                                       labels=presentation.visual_labels,
-                                       before=presentation.visual_before, after=presentation.visual_after)
+            if presentation.hero_art:
+                output.files[path] = custom_hero(repo, presentation.hero_art, dark)
+            elif presentation.hero_scene:
+                output.files[path] = scene_cover(presentation.hero_scene, style, dark)
+            else:
+                output.files[path] = cover(style, dark, kind=presentation.kind, concept=presentation.visual,
+                                           labels=presentation.visual_labels,
+                                           before=presentation.visual_before, after=presentation.visual_after)
 
     readme = facts.readme or "README.md"
     output.readme_name = readme

@@ -754,6 +754,123 @@ quick_start = "install.sh を実行します。"
             self.assertIn("gradientUnits=\"userSpaceOnUse\"", light)
             self.assertFalse((out / "assets/stack-readme/quick-start.svg").exists())
 
+    def test_hero_scene_renders_evidence_based_product_scene(self) -> None:
+        self.node_project()
+        self.put(".stack-readme.toml", '''
+[readme]
+name = "Title Demo"
+summary = "Generate titles from real messages."
+kind = "plugin"
+
+[hero_scene]
+eyebrow = "OPENCODE V2 PLUGIN"
+title = "会话自动命名"
+subtitle = "本地零额外调用 / 自定义模型，桌面与终端统一"
+input_label = "用户消息"
+input_text = "排查登录接口 500 错误，重点看鉴权中间件"
+output_label = "会话标题"
+output_text = "🔍 登录接口 500｜鉴权中间件排查"
+chips = ["本地：0 次额外调用", "桌面 + 终端"]
+''')
+        out = self.workspace / "scene"
+        result = self.run_cli("--mode", "new", "--illustrate", "--style", "blueprint", "--output", str(out))
+        self.assertNotIn("内置通用模板", result.stdout)
+        light = (out / HERO).read_text(encoding="utf-8")
+        dark = (out / HERO.with_name("hero-dark.svg")).read_text(encoding="utf-8")
+        svg = ET.parse(out / HERO).getroot()
+        self.assertTrue(svg.get("viewBox").startswith("0 0 960 "))
+        for text in ("会话自动命名", "排查登录接口 500 错误，重点看鉴权中间件", "🔍 登录接口 500｜鉴权中间件排查",
+                     "本地：0 次额外调用", "桌面 + 终端", "用户消息", "会话标题"):
+            self.assertIn(text, light)
+        self.assertIn("🔍 登录接口 500｜鉴权中间件排查", dark)
+        self.assertNotIn("Project illustration", light)
+        self.assertIn('src="assets/stack-readme/hero.svg"', (out / "README.md").read_text())
+
+    def test_generic_cover_warns_and_invalid_hero_scene_is_rejected(self) -> None:
+        self.node_project()
+        out = self.workspace / "generic"
+        result = self.run_cli("--illustrate", "--output", str(out))
+        self.assertIn("内置通用模板", result.stdout)
+        self.assertTrue((out / HERO).exists())
+        self.put(".stack-readme.toml", '''
+[readme]
+kind = "plugin"
+
+[hero_scene]
+eyebrow = "PLUGIN"
+title = "Only a title"
+subtitle = "Missing input and output"
+''')
+        bad = self.workspace / "bad"
+        failed = self.run_cli("--illustrate", "--output", str(bad), succeeds=False)
+        self.assertIn("hero_scene.input_text", failed.stderr)
+
+    def test_custom_hero_art_is_installed_with_alt_and_no_generic_warning(self) -> None:
+        self.node_project()
+        light = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460">'
+            '<title>专属首图</title><rect width="960" height="460" fill="#FF7A3D"/></svg>'
+        )
+        dark = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460">'
+            '<title>专属首图</title><rect width="960" height="460" fill="#4C6FFF"/></svg>'
+        )
+        self.put("design/hero-light.svg", light)
+        self.put("design/hero-dark.svg", dark)
+        self.put(".stack-readme.toml", '''
+[readme]
+name = "Hero Demo"
+summary = "Ships project-authored artwork."
+kind = "plugin"
+
+[hero_art]
+light = "design/hero-light.svg"
+dark = "design/hero-dark.svg"
+alt = "首图：原始消息被命名为三段式会话标题。"
+''')
+        out = self.workspace / "custom"
+        result = self.run_cli("--mode", "new", "--illustrate", "--output", str(out))
+        self.assertNotIn("内置通用模板", result.stdout)
+        self.assertIn("项目专属首图", result.stdout)
+        self.assertEqual((out / HERO).read_text(encoding="utf-8"), "<!-- stack-readme:generated -->\n" + light)
+        self.assertEqual((out / HERO.with_name("hero-dark.svg")).read_text(encoding="utf-8"),
+                         "<!-- stack-readme:generated -->\n" + dark)
+        readme = (out / "README.md").read_text(encoding="utf-8")
+        self.assertIn('alt="首图：原始消息被命名为三段式会话标题。"', readme)
+        self.assertIn('src="assets/stack-readme/hero.svg"', readme)
+        self.assertIn('srcset="assets/stack-readme/hero-dark.svg"', readme)
+        self.assertNotEqual((out / HERO).read_text(encoding="utf-8"),
+                            (out / HERO.with_name("hero-dark.svg")).read_text(encoding="utf-8"))
+
+    def test_custom_hero_art_rejects_script_and_missing_variant(self) -> None:
+        self.node_project()
+        self.put("design/unsafe.svg",
+                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460"><script>x</script></svg>')
+        self.put(".stack-readme.toml", '''
+[readme]
+kind = "plugin"
+
+[hero_art]
+light = "design/unsafe.svg"
+dark = "design/unsafe.svg"
+alt = "Unsafe"
+''')
+        failed = self.run_cli("--mode", "new", "--illustrate", "--output", str(self.workspace / "unsafe"), succeeds=False)
+        self.assertIn("hero_art.light", failed.stderr)
+        self.put("design/hero-light.svg",
+                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460"><rect width="10" height="10"/></svg>')
+        self.put(".stack-readme.toml", '''
+[readme]
+kind = "plugin"
+
+[hero_art]
+light = "design/hero-light.svg"
+dark = "design/missing.svg"
+alt = "Missing dark"
+''')
+        missing = self.run_cli("--mode", "new", "--illustrate", "--output", str(self.workspace / "missing"), succeeds=False)
+        self.assertIn("hero_art.dark", missing.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

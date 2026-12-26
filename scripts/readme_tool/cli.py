@@ -116,9 +116,24 @@ def run(opt: argparse.Namespace) -> int:
             except (ValueError, RecursionError) as error:
                 raise InputError("--metadata 文件不是有效的 TOML。") from error
         facts = collect(repo, old, readme, opt.name, opt.summary,
-                        purpose_only=mode == "beautify", requested_languages=opt.languages, metadata=metadata)
+                        purpose_only=mode == "beautify" and not (opt.illustrate or opt.redraw),
+                        requested_languages=opt.languages, metadata=metadata)
         style = look(facts.kind, opt.style)
         bundle = compose(repo, facts, style, mode, old, illustrate=opt.illustrate, redraw=opt.redraw)
+        if (
+            mode in {"new", "rewrite"}
+            and facts.kind in {"plugin", "app", "cli"}
+            and facts.hero_scene is None
+            and facts.hero_art is None
+            and (opt.illustrate or opt.redraw or facts.visual)
+        ):
+            bundle.notices.append(
+                "当前首图只是内置通用模板/草稿；请阅读源码，用 [hero_art] 装配项目专属 SVG 首图，或用 [hero_scene] 生成真实场景。"
+            )
+        if facts.hero_art and (opt.illustrate or opt.redraw or mode == "art"):
+            bundle.notices.append(
+                f"已装配项目专属首图（[hero_art]）：{facts.hero_art.light} + {facts.hero_art.dark}。"
+            )
         if opt.apply:
             writes = plan_apply(repo, bundle, old)
             destination = repo.path

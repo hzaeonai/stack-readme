@@ -4,7 +4,7 @@ import unicodedata
 from dataclasses import dataclass
 from html import escape
 
-from .facts import Command, Facts
+from .facts import Command, Facts, HeroScene
 
 
 GENERATED = "<!-- stack-readme:generated -->"
@@ -67,7 +67,8 @@ def wrap(text: str, budget: float, rows: int) -> list[str]:
                 stop -= 1
             out.append(remaining[:stop].rstrip() + "…")
             break
-        word = max(remaining.rfind(sep, 0, stop + (sep == " ")) + 1 for sep in (" ", "-", "_", "/"))
+        word = max(remaining.rfind(sep, 0, stop + (sep == " ")) + 1
+                   for sep in (" ", "-", "_", "/", "，", "、", "；", "：", "。", "·"))
         cut = word if word > stop // 2 and word <= stop else stop
         out.append(remaining[:cut].rstrip())
         remaining = remaining[cut:].lstrip()
@@ -700,3 +701,119 @@ def cover(style: str, dark: bool = False, *, kind: str = "project", concept: str
                  f'<rect x=".5" y=".5" width="959" height="{height-1}" rx="14" fill="{bg}" stroke="{edge}"/>'
                  f'<defs><clipPath id="frame"><rect x="1" y="1" width="958" height="{height-2}" rx="13"/></clipPath></defs>'
                  f'<g clip-path="url(#frame)" aria-hidden="true">{content}</g>')
+
+
+def scene_cover(scene: HeroScene, style: str, dark: bool = False) -> str:
+    """Render an evidence-based product scene: real input -> real result, with factual chips."""
+    bg, ink, muted, accent, paper, edge, spark = THEMES[style][dark]
+    kicker = scene.eyebrow.upper()
+    kicker_size = 11.5
+    max_kicker = (300 - 28) / kicker_size
+    kicker_lines = wrap(kicker, max_kicker, 1)
+    kicker_text = kicker_lines[0] if kicker_lines else ""
+    kicker_w = min(300, round(width(kicker_text) * kicker_size + 28))
+
+    title_size, title_lh = 42, 46
+    title_lines = wrap(scene.title, 300 / title_size, 2)
+    if len(title_lines) > 1 or any(line.endswith("…") for line in title_lines):
+        title_size, title_lh = 34, 38
+        title_lines = wrap(scene.title, 300 / title_size, 2)
+    subtitle_size, subtitle_lh = 15.5, 22
+    subtitle_lines = wrap(scene.subtitle, 300 / subtitle_size, 3)
+
+    title_y = 112
+    subtitle_y = title_y + (len(title_lines) - 1) * title_lh + 32
+    subtitle_end = subtitle_y + (len(subtitle_lines) - 1) * subtitle_lh
+    chips_top = max(266, subtitle_end + 20)
+    chip_h, chip_gap, chip_size = 26, 8, 12.5
+    height = max(408, chips_top + len(scene.chips) * (chip_h + chip_gap) + 12)
+
+    def text_lines(
+        lines: list[str], x: float, y: float, size: float, fill: str, *,
+        weight: int = 500, lh: float | None = None, anchor: str = "start",
+        mono: bool = False, spacing: float = 0,
+    ) -> str:
+        family = MONO if mono else SYSTEM
+        line_height = lh if lh is not None else round(size * 1.32, 1)
+        spans = "".join(
+            f'<tspan x="{x}" dy="{0 if i == 0 else line_height}">{escape(line)}</tspan>'
+            for i, line in enumerate(lines)
+        )
+        letter = f' letter-spacing="{spacing}"' if spacing else ""
+        return (f'<text x="{x}" y="{y}" font-family="{family}" font-size="{size}" '
+                f'font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{letter}>{spans}</text>')
+
+    def rect(x: float, y: float, w: float, h: float, fill: str, *, rx: float = 12,
+             stroke: str = "none", sw: float = 1, opacity: float = 1) -> str:
+        op = f' opacity="{opacity}"' if opacity != 1 else ""
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" '
+                f'stroke="{stroke}" stroke-width="{sw}"{op}/>')
+
+    # Left: claim, value, and factual capability chips.
+    left: list[str] = []
+    left.append(rect(44, 44, kicker_w, 26, accent, rx=13, opacity=0.12))
+    left.append(text_lines([kicker_text], 58, 61.5, kicker_size, accent, weight=700, mono=True, spacing=1.0))
+    left.append(text_lines(title_lines, 44, title_y, title_size, ink, weight=750, lh=title_lh))
+    if subtitle_lines:
+        left.append(text_lines(subtitle_lines, 44, subtitle_y, subtitle_size, muted, weight=450, lh=subtitle_lh))
+
+    for index, chip in enumerate(scene.chips):
+        y = chips_top + index * (chip_h + chip_gap)
+        chip_lines = wrap(chip, (300 - 34) / chip_size, 1)
+        chip_text = chip_lines[0] if chip_lines else ""
+        chip_w = min(300, round(width(chip_text) * chip_size + 34))
+        left.append(rect(44, y, chip_w, chip_h, paper, rx=13, stroke=edge, sw=1))
+        left.append(f'<circle cx="58" cy="{y + chip_h / 2}" r="3" fill="{accent}"/>')
+        left.append(text_lines([chip_text], 68, y + 17.5, chip_size, ink, weight=550))
+
+    # Right: one real task scene — actual input on top, actual result below.
+    cx, cw = 398, 520
+    cy, ch = 46, height - 88
+    card: list[str] = []
+    card.append(f'<rect x="{cx}" y="{cy + 7}" width="{cw}" height="{ch}" rx="18" fill="#000" opacity="{0.24 if dark else 0.08}"/>')
+    card.append(rect(cx, cy, cw, ch, paper, rx=18, stroke=edge, sw=1.2))
+    card.append(f'<circle cx="{cx + 26}" cy="{cy + 24}" r="4.5" fill="{accent}"/>')
+    card.append(f'<circle cx="{cx + 41}" cy="{cy + 24}" r="4.5" fill="{spark}"/>')
+    card.append(f'<circle cx="{cx + 56}" cy="{cy + 24}" r="4.5" fill="{edge}"/>')
+    card.append(f'<path d="M{cx + 1} {cy + 42}H{cx + cw - 1}" stroke="{edge}" stroke-width="1"/>')
+
+    ix, iw = cx + 22, cw - 44
+    input_y, input_h = cy + 56, 94
+    card.append(rect(ix, input_y, iw, input_h, bg, rx=12, stroke=edge, sw=1, opacity=0.86))
+    card.append(text_lines([scene.input_label.upper() if scene.input_label.isascii() else scene.input_label],
+                           ix + 18, input_y + 25, 11.5, muted, weight=700, mono=scene.input_label.isascii(), spacing=1.0))
+    input_lines = wrap(scene.input_text, (iw - 36) / 15.5, 2)
+    card.append(text_lines(input_lines, ix + 18, input_y + 51, 15.5, ink, weight=500, lh=22))
+
+    arrow_y = input_y + input_h + 8
+    card.append(f'<path d="M{ix + 20} {arrow_y}v14m-6-6 6 6 6-6" fill="none" stroke="{accent}" stroke-width="2.4" '
+                'stroke-linecap="round" stroke-linejoin="round"/>')
+
+    output_y, output_h = arrow_y + 22, 108
+    card.append(rect(ix, output_y, iw, output_h, bg, rx=12, stroke=accent, sw=1.8))
+    card.append(rect(ix, output_y + 18, 3.5, output_h - 36, accent, rx=1.75))
+    card.append(text_lines([scene.output_label.upper() if scene.output_label.isascii() else scene.output_label],
+                           ix + 20, output_y + 26, 11.5, accent, weight=700, mono=scene.output_label.isascii(), spacing=1.0))
+    output_size = 21
+    output_lines = wrap(scene.output_text, (iw - 42) / output_size, 2)
+    if len(output_lines) > 1 or any(line.endswith("…") for line in output_lines):
+        output_size = 18
+        output_lines = wrap(scene.output_text, (iw - 42) / output_size, 2)
+    card.append(text_lines(output_lines, ix + 20, output_y + (56 if len(output_lines) == 1 else 50),
+                           output_size, ink, weight=700, lh=27))
+
+    title = f"{scene.title} · {scene.output_text}"
+    desc = f"{scene.eyebrow}：{scene.subtitle}。{scene.input_label}「{scene.input_text}」→ {scene.output_label}「{scene.output_text}」。"
+    content = f"""
+<defs>
+  <pattern id="scene-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+    <circle cx="9" cy="9" r="1" fill="{edge}" opacity=".55"/>
+  </pattern>
+</defs>
+{rect(0.5, 0.5, 959, height - 1, bg, rx=18, stroke=edge, sw=1.2)}
+<rect x="374" y="28" width="{952 - 374}" height="{height - 56}" rx="22" fill="url(#scene-dots)" opacity=".42"/>
+<path d="M372 62V{height - 62}" stroke="{edge}" stroke-width="1" stroke-dasharray="3 7"/>
+{''.join(left)}
+{''.join(card)}
+"""
+    return frame(960, height, title, desc, content)

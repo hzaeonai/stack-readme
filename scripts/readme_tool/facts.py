@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
@@ -58,6 +59,84 @@ class Proof:
     caption: str = ""
 
 
+@dataclass(frozen=True)
+class HeroScene:
+    eyebrow: str
+    title: str
+    subtitle: str
+    input_label: str
+    input_text: str
+    output_label: str
+    output_text: str
+    chips: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class HeroArt:
+    light: str
+    dark: str
+    alt: str
+
+
+HERO_ART_LIMIT = 512 * 1024
+HERO_ART_FORBIDDEN = {"script", "foreignobject", "iframe", "embed", "object", "audio", "video"}
+
+
+def parse_hero_art(custom: dict, repo: Repo) -> HeroArt | None:
+    """Parse [hero_art]: project-authored SVG artwork (light + dark) copied into the README."""
+    if "hero_art" not in custom:
+        return None
+    raw = custom["hero_art"]
+    if not isinstance(raw, dict):
+        raise InputError(f"{METADATA} 的 [hero_art] 应为表格。")
+    unknown = sorted(set(raw) - {"light", "dark", "alt"})
+    if unknown:
+        raise InputError(f"{METADATA} 的 hero_art 含未知字段：{', '.join(unknown)}。")
+    alt = plain(raw.get("alt"), 240)
+    if not alt:
+        raise InputError(f"{METADATA} 的 [hero_art] 需要 alt，说明首图画了什么。")
+    paths: list[str] = []
+    for field_name in ("light", "dark"):
+        value = raw.get(field_name)
+        if (
+            not isinstance(value, str)
+            or PurePosixPath(value).suffix.lower() != ".svg"
+            or not repo.exists(value)
+            or not repo.readable_file(value)
+        ):
+            raise InputError(f"{METADATA} 的 hero_art.{field_name} 需要仓库内已有的 SVG 插画。")
+        try:
+            content = repo.read_bytes(value, HERO_ART_LIMIT)
+        except InputError as error:
+            raise InputError(f"{METADATA} 的 hero_art.{field_name} 无法读取：{error}") from error
+        if content is None or len(content) == 0:
+            raise InputError(f"{METADATA} 的 hero_art.{field_name} 不能为空。")
+        try:
+            text = content.decode("utf-8-sig").strip()
+            if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
+                raise ValueError("DOCTYPE/ENTITY not allowed")
+            root = ET.fromstring(text)
+        except (UnicodeError, ValueError, ET.ParseError) as error:
+            raise InputError(f"{METADATA} 的 hero_art.{field_name} 不是安全的独立 SVG。") from error
+        if root.tag.rsplit("}", 1)[-1] != "svg" or not root.get("viewBox"):
+            raise InputError(f"{METADATA} 的 hero_art.{field_name} 需要是带 viewBox 的 <svg> 插画。")
+        lowered = text.lower()
+        if "@import" in lowered or "javascript:" in lowered or "url(http" in lowered:
+            raise InputError(f"{METADATA} 的 hero_art.{field_name} 不能引用外部脚本、样式或资源。")
+        for element in root.iter():
+            name = element.tag.rsplit("}", 1)[-1].lower()
+            if name in HERO_ART_FORBIDDEN:
+                raise InputError(f"{METADATA} 的 hero_art.{field_name} 含不允许的 <{name}> 元素。")
+            for attribute, attr_value in element.attrib.items():
+                local = attribute.rsplit("}", 1)[-1].lower()
+                if local.startswith("on"):
+                    raise InputError(f"{METADATA} 的 hero_art.{field_name} 不能绑定事件属性。")
+                if local in {"href", "src"} and attr_value and not attr_value.startswith("#"):
+                    raise InputError(f"{METADATA} 的 hero_art.{field_name} 只能引用插画内部资源。")
+        paths.append(value)
+    return HeroArt(light=paths[0], dark=paths[1], alt=alt)
+
+
 @dataclass
 class Facts:
     name: Fact
@@ -88,6 +167,58 @@ class Facts:
     visual_before: tuple[str, ...] = ()
     visual_after: tuple[str, ...] = ()
     proof: Proof | None = None
+    hero_scene: HeroScene | None = None
+    hero_art: HeroArt | None = None
+
+
+HERO_SCENE_KEYS = {"eyebrow", "title", "subtitle", "input_label", "input_text", "output_label", "output_text", "chips"}
+
+
+def parse_hero_scene(config: dict) -> HeroScene | None:
+    """Parse [hero_scene]: an evidence-based product scene rendered into the README hero."""
+    if "hero_scene" not in config:
+        return None
+    raw = config["hero_scene"]
+    if not isinstance(raw, dict):
+        raise InputError(f"{METADATA} 的 [hero_scene] 应为表格。")
+    unknown = sorted(set(raw) - HERO_SCENE_KEYS)
+    if unknown:
+        raise InputError(f"{METADATA} 的 [hero_scene] 含未知字段：{', '.join(unknown)}。")
+
+    def value(key: str, limit: int, *, required: bool = True, fallback: str = "") -> str:
+        item = raw.get(key)
+        if item is None:
+            if required:
+                raise InputError(f"{METADATA} 的 hero_scene.{key} 不能为空。")
+            return fallback
+        if not isinstance(item, str) or not item.strip() or "\x00" in item:
+            raise InputError(f"{METADATA} 的 hero_scene.{key} 应为非空字符串。")
+        text = " ".join(item.split())
+        if len(text) > limit:
+            raise InputError(f"{METADATA} 的 hero_scene.{key} 不能超过 {limit} 个字符。")
+        return text
+
+    chips_raw = raw.get("chips", [])
+    if not isinstance(chips_raw, list) or len(chips_raw) > 4:
+        raise InputError(f"{METADATA} 的 hero_scene.chips 应为不超过 4 条的事实标签数组。")
+    chips: list[str] = []
+    for chip in chips_raw:
+        if not isinstance(chip, str) or not chip.strip() or "\x00" in chip:
+            raise InputError(f"{METADATA} 的 hero_scene.chips 每条应为非空字符串。")
+        text = " ".join(chip.split())
+        if len(text) > 28:
+            raise InputError(f"{METADATA} 的 hero_scene.chips 每条不能超过 28 个字符。")
+        chips.append(text)
+    return HeroScene(
+        eyebrow=value("eyebrow", 40),
+        title=value("title", 36),
+        subtitle=value("subtitle", 100),
+        input_label=value("input_label", 20, required=False, fallback="实际输入"),
+        input_text=value("input_text", 140),
+        output_label=value("output_label", 20, required=False, fallback="实际结果"),
+        output_text=value("output_text", 140),
+        chips=tuple(chips),
+    )
 
 
 def obj(value: object) -> dict:
@@ -491,6 +622,12 @@ def collect(repo: Repo, original: str, readme: str | None, name: str = "", summa
         if not alt:
             raise InputError(f"{METADATA} 的 [proof] 需要 alt。")
         facts.proof = Proof(path, alt, plain(row.get("caption"), 240))
+    if "hero_art" in custom:
+        facts.hero_art = parse_hero_art(custom, repo)
+        if facts.hero_art and not facts.visual_alt:
+            facts.visual_alt = facts.hero_art.alt
+    if "hero_scene" in custom:
+        facts.hero_scene = parse_hero_scene(custom)
     raw_plugin_repo = plugin_data.get("repository")
     if isinstance(raw_plugin_repo, dict):
         raw_plugin_repo = raw_plugin_repo.get("url")
@@ -588,7 +725,7 @@ def localize(facts: Facts, code: str, repo: Repo) -> Facts | None:
         return replace(facts, commands=commands)
     translated = obj(facts.translations.get(code))
     updates = {}
-    if facts.visual_alt and not facts.proof:
+    if facts.visual_alt and not facts.proof and not facts.hero_art:
         alt = plain(translated.get("visual_alt"), 200)
         if not alt:
             return None
